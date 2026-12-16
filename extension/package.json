@@ -3,7 +3,7 @@
   "displayName": "Local Kanban",
   "description": "Local JSON kanban inside VS Code, shared with agents (Claude Code) through the same tasks.json.",
   "version": "0.1.3",
-  "publisher": "jefferson",
+  "publisher": "creativeneuron79",
   "license": "MIT",
   "repository": {
     "type": "git",
