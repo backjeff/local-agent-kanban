@@ -121,8 +121,23 @@ function refreshFilters() {
   $('#projects').innerHTML = projects.map((p) => `<option value="${esc(p)}">`).join('');
 }
 
+// Modo compacto (painel lateral / janela estreita): colunas empilhadas e recolhíveis.
+const compactMQ = matchMedia('(max-width: 560px)');
+const COLLAPSE_KEY = 'kanban.collapsed';
+let collapsed = new Set(['backlog', 'done', ARCHIVE_COL]); // padrão: só o que está em andamento aberto
+try { const s = localStorage.getItem(COLLAPSE_KEY); if (s) collapsed = new Set(JSON.parse(s)); } catch (e) { /* sem storage */ }
+const saveCollapsed = () => { try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed])); } catch (e) { /* sem storage */ } };
+const colClass = (extra) => (compactMQ.matches ? `col w-full ${extra}` : `col w-72 min-w-64 flex-1 ${extra}`);
+const colHead = (col) => (compactMQ.matches
+  ? `data-toggle="${esc(col)}" role="button" tabindex="0" class="mx-1 mb-2 mt-1 flex cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"`
+  : 'class="mx-1 mb-2 mt-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"');
+const chevron = (col) => (compactMQ.matches ? `<span aria-hidden="true">${collapsed.has(col) ? '▸' : '▾'}</span>` : '');
+const cardsHidden = (col) => (compactMQ.matches && collapsed.has(col) ? ' hidden' : '');
+
 function render() {
   const { columns, priorities } = state.data;
+  $('#board').classList.toggle('flex-col', compactMQ.matches);
+  $('#board').classList.toggle('items-stretch', compactMQ.matches);
   refreshFilters();
   const visible = filtered();
   const rank = (t) => { const i = priorities.indexOf(t.priority); return i < 0 ? 99 : i; };
@@ -134,12 +149,12 @@ function render() {
   $('#board').innerHTML = columns.map((col) => {
     let items = visible.filter((t) => t.status === col);
     if ($('#fSort').checked) items = [...items].sort((a, b) => rank(a) - rank(b)); // estável
-    return `<section class="col w-72 min-w-64 flex-1 rounded-xl bg-slate-200/70 p-2 dark:bg-slate-900" data-col="${esc(col)}">
-      <h3 class="mx-1 mb-2 mt-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-        <span>${esc(label(col))}</span>
+    return `<section class="${colClass('rounded-xl bg-slate-200/70 p-2 dark:bg-slate-900')}" data-col="${esc(col)}">
+      <h3 ${colHead(col)}>
+        <span>${chevron(col)} ${esc(label(col))}</span>
         <span class="rounded-full bg-slate-300/70 px-2 py-0.5 dark:bg-slate-700">${items.length}</span>
       </h3>
-      <div class="cards flex min-h-10 flex-col gap-2">${items.map((t) => {
+      <div class="cards flex min-h-10 flex-col gap-2${cardsHidden(col)}">${items.map((t) => {
         const cl = t.checklist || [];
         const ac = t.acceptance || [];
         const acDone = ac.filter((c) => c.done).length;
@@ -180,12 +195,12 @@ function renderArchive(BADGE, NEUTRAL) {
   const more = items.length > ARCHIVE_SHOWN
     ? `<p class="px-1 text-center text-xs text-slate-500">+${items.length - ARCHIVE_SHOWN} mais · <code>npm run archive -- --list</code></p>` : '';
   const hint = items.length ? '' : '<p class="px-1 py-3 text-center text-xs text-slate-500">Solte aqui para arquivar</p>';
-  return `<section class="col w-72 min-w-64 flex-1 rounded-xl border-2 border-dashed border-slate-300 bg-slate-200/40 p-2 dark:border-slate-700 dark:bg-slate-900/40" data-col="${ARCHIVE_COL}">
-    <h3 class="mx-1 mb-2 mt-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-      <span>📦 Arquivados</span>
+  return `<section class="${colClass('rounded-xl border-2 border-dashed border-slate-300 bg-slate-200/40 p-2 dark:border-slate-700 dark:bg-slate-900/40')}" data-col="${ARCHIVE_COL}">
+    <h3 ${colHead(ARCHIVE_COL)}>
+      <span>${chevron(ARCHIVE_COL)} 📦 Arquivados</span>
       <span class="rounded-full bg-slate-300/70 px-2 py-0.5 dark:bg-slate-700">${items.length}</span>
     </h3>
-    <div class="cards flex max-h-[70vh] min-h-10 flex-col gap-2 overflow-y-auto">${cards}${more}${hint}</div></section>`;
+    <div class="cards flex max-h-[70vh] min-h-10 flex-col gap-2 overflow-y-auto${cardsHidden(ARCHIVE_COL)}">${cards}${more}${hint}</div></section>`;
 }
 
 // --- drag and drop ---
@@ -227,7 +242,18 @@ board.addEventListener('drop', async (e) => {
   if (at >= 0) tasks.splice(at, 0, task); else tasks.push(task);
   save();
 });
+function toggleCol(col) {
+  if (collapsed.has(col)) collapsed.delete(col); else collapsed.add(col);
+  saveCollapsed(); render();
+}
+board.addEventListener('keydown', (e) => {
+  const h = e.target.closest('[data-toggle]');
+  if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleCol(h.dataset.toggle); }
+});
+compactMQ.addEventListener('change', () => state.data && render());
 board.addEventListener('click', (e) => {
+  const tg = e.target.closest('[data-toggle]');
+  if (tg) { toggleCol(tg.dataset.toggle); return; }
   const cp = e.target.closest('[data-copy]');
   if (cp) { copyText(cp.dataset.copy, cp); return; } // não abre o diálogo
   const c = e.target.closest('.card'); if (c && !c.dataset.archived) openDialog(c.dataset.id);

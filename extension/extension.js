@@ -97,15 +97,39 @@ async function openPanel() {
     retainContextWhenHidden: true,
     localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'media')],
   });
-  panel.webview.html = html(panel.webview);
+  const detach = attach(panel.webview, svc);
+  panel.onDidDispose(() => { detach(); panel = null; });
+}
+
+// Liga um webview (aba do editor ou view do painel lateral) ao serviço. Retorna a função de limpeza.
+function attach(webview, svc) {
+  webview.html = html(webview);
   const bridge = createBridge(svc, {
-    post: (m) => panel && panel.webview.postMessage(m),
+    post: (m) => webview.postMessage(m),
     confirm: async (message) =>
       (await vscode.window.showWarningMessage(message, { modal: true }, 'Excluir')) === 'Excluir',
   });
-  panel.webview.onDidReceiveMessage(bridge.onMessage);
-  panel.onDidDispose(() => { bridge.dispose(); panel = null; });
+  const sub = webview.onDidReceiveMessage(bridge.onMessage);
+  return () => { sub.dispose(); bridge.dispose(); };
 }
+
+// View do painel lateral (container "kanban"): mesmo quadro, layout compacto pela largura.
+const sidebarProvider = {
+  async resolveWebviewView(view) {
+    view.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'media')] };
+    const svc = await ensureService(true);
+    if (!svc) {
+      view.webview.html = '<body style="font-family:sans-serif;padding:12px">Sem quadro. Use o comando <b>Kanban: Criar quadro na pasta de dados</b>.</body>';
+      return;
+    }
+    const detach = attach(view.webview, svc);
+    view.onDidDispose(detach);
+  },
+};
+
+const openSidebar = () => vscode.commands.executeCommand('workbench.view.extension.kanban');
+const statusClick = () =>
+  (vscode.workspace.getConfiguration('kanban').get('statusBarOpens') === 'editor' ? openPanel() : openSidebar());
 
 function connectClaude() {
   const root = path.join(ctx.extensionPath, 'claude');
@@ -124,11 +148,14 @@ function activate(context) {
   ctx = context;
   dataDir = resolveDir();
   statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
-  statusItem.command = 'kanban.open';
+  statusItem.command = 'kanban.statusClick';
   statusItem.show();
   context.subscriptions.push(
     statusItem,
     vscode.commands.registerCommand('kanban.open', openPanel),
+    vscode.commands.registerCommand('kanban.openSidebar', openSidebar),
+    vscode.commands.registerCommand('kanban.statusClick', statusClick),
+    vscode.window.registerWebviewViewProvider('kanban.board', sidebarProvider, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand('kanban.init', async () => {
       await initBoard();
       await ensureService(false);

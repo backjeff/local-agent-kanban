@@ -5,23 +5,56 @@
   "version": "0.1.0",
   "publisher": "jefferson",
   "private": true,
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Other"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
-      { "command": "kanban.open", "title": "Abrir quadro", "category": "Kanban", "icon": "$(project)" },
-      { "command": "kanban.init", "title": "Criar quadro na pasta de dados", "category": "Kanban" },
-      { "command": "kanban.revealData", "title": "Mostrar pasta de dados", "category": "Kanban" },
-      { "command": "kanban.connectClaude", "title": "Conectar ao Claude Code (instalar plugin)", "category": "Kanban" }
+      {
+        "command": "kanban.open",
+        "title": "Abrir quadro",
+        "category": "Kanban",
+        "icon": "$(project)"
+      },
+      {
+        "command": "kanban.openSidebar",
+        "title": "Abrir no painel lateral",
+        "category": "Kanban",
+        "icon": "$(layout-sidebar-right)"
+      },
+      {
+        "command": "kanban.init",
+        "title": "Criar quadro na pasta de dados",
+        "category": "Kanban"
+      },
+      {
+        "command": "kanban.revealData",
+        "title": "Mostrar pasta de dados",
+        "category": "Kanban"
+      },
+      {
+        "command": "kanban.connectClaude",
+        "title": "Conectar ao Claude Code (instalar plugin)",
+        "category": "Kanban"
+      }
     ],
     "configuration": {
       "title": "Kanban",
       "properties": {
         "kanban.scope": {
           "type": "string",
-          "enum": ["auto", "global", "workspace"],
+          "enum": [
+            "auto",
+            "global",
+            "workspace"
+          ],
           "default": "auto",
           "enumDescriptions": [
             "Usa .kanban/ do workspace se existir; senão ~/.kanban.",
@@ -34,8 +67,36 @@
           "type": "string",
           "default": "",
           "description": "Caminho absoluto da pasta de dados. Se preenchido, ignora kanban.scope."
+        },
+        "kanban.statusBarOpens": {
+          "type": "string",
+          "enum": [
+            "sidebar",
+            "editor"
+          ],
+          "default": "sidebar",
+          "description": "O que o clique em \"Kanban\" na barra de status abre: o painel lateral ou uma aba do editor."
         }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "kanban",
+          "title": "Kanban",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "kanban": [
+        {
+          "type": "webview",
+          "id": "kanban.board",
+          "name": "Quadro",
+          "icon": "media/icon.svg"
+        }
+      ]
     }
   }
 }
