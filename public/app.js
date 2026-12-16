@@ -25,6 +25,9 @@ const PRIORITY_BADGE = {
 // Chip com o id da tarefa; clicar copia (data-copy é tratado no listener do board)
 const idChip = (id) => `<button type="button" data-copy="${esc(id)}" title="Copiar id" class="mb-1 block rounded px-1 font-mono text-[10px] text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200">${esc(id)}</button>`;
 
+// confirm() não funciona em webviews do VS Code; o transporte de lá define window.kanbanConfirm
+const ask = async (msg) => (window.kanbanConfirm ? window.kanbanConfirm(msg) : confirm(msg));
+
 async function copyText(value, el) {
   try {
     await navigator.clipboard.writeText(value);
@@ -321,7 +324,7 @@ form.addEventListener('submit', async (e) => {
   if (await save()) $('#dlg').close();
 });
 $('#delBtn').addEventListener('click', async () => {
-  if (!confirm('Excluir esta tarefa?')) return;
+  if (!(await ask('Excluir esta tarefa?'))) return;
   state.data.tasks = state.data.tasks.filter((t) => t.id !== editingId);
   if (await save()) $('#dlg').close();
 });

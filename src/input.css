@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "../public";
+@custom-variant dark (&:where(.dark, .dark *)); /* classe .dark definida por public/theme.js */
 
 /* Paleta do quadro (claro/escuro automático via prefers-color-scheme) */
 @theme {

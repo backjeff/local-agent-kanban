@@ -1,0 +1,41 @@
+{
+  "name": "kanban-local",
+  "displayName": "Kanban local",
+  "description": "Kanban em JSON dentro do VS Code, compartilhado com agentes (Claude Code) pelo mesmo tasks.json.",
+  "version": "0.1.0",
+  "publisher": "jefferson",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "kanban.open", "title": "Abrir quadro", "category": "Kanban", "icon": "$(project)" },
+      { "command": "kanban.init", "title": "Criar quadro na pasta de dados", "category": "Kanban" },
+      { "command": "kanban.revealData", "title": "Mostrar pasta de dados", "category": "Kanban" },
+      { "command": "kanban.connectClaude", "title": "Conectar ao Claude Code (instalar plugin)", "category": "Kanban" }
+    ],
+    "configuration": {
+      "title": "Kanban",
+      "properties": {
+        "kanban.scope": {
+          "type": "string",
+          "enum": ["auto", "global", "workspace"],
+          "default": "auto",
+          "enumDescriptions": [
+            "Usa .kanban/ do workspace se existir; senão ~/.kanban.",
+            "Sempre ~/.kanban (um quadro para todos os projetos).",
+            "Sempre <workspace>/.kanban (um quadro por projeto, versionável no git)."
+          ],
+          "description": "Onde ficam tasks.json, archive.json e details/."
+        },
+        "kanban.dataDir": {
+          "type": "string",
+          "default": "",
+          "description": "Caminho absoluto da pasta de dados. Se preenchido, ignora kanban.scope."
+        }
+      }
+    }
+  }
+}

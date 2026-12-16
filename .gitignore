@@ -1,3 +1,7 @@
 node_modules/
 *.log
 *.tmp
+extension/core/
+extension/media/public/
+extension/claude/
+*.vsix

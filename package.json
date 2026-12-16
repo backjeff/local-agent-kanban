@@ -10,7 +10,8 @@
     "validate": "node scripts/validate.js",
     "build": "tailwindcss -i src/input.css -o public/tailwind.css --minify",
     "dev": "tailwindcss -i src/input.css -o public/tailwind.css --watch",
-    "build:plugin": "node scripts/build-plugin.js"
+    "build:plugin": "node scripts/build-plugin.js",
+    "build:extension": "node scripts/build-extension.js"
   },
   "engines": {
     "node": ">=18"
