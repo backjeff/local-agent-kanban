@@ -84,6 +84,7 @@ function html(webview) {
     .replace('href="favicon.svg"', `href="${uri('public', 'favicon.svg')}"`)
     .replace('href="tailwind.css"', `href="${uri('public', 'tailwind.css')}"`)
     .replace('src="theme.js"', `src="${uri('public', 'theme.js')}"`)
+    .replace('src="md.js"', `src="${uri('public', 'md.js')}"`)
     .replace('<script src="app.js"></script>', `<script src="${uri('shim.js')}"></script>\n  <script src="${uri('public', 'app.js')}"></script>`);
   return page;
 }

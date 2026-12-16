@@ -359,6 +359,10 @@ function setItems(field, list, act) { patch({ [field]: list.length ? list : unde
 function startEdit(key) {
   commitEdit(true);
   ed = { key };
+  if (key === 'detail') {
+    if (!detailSel || !detailSel.ok) { ed = null; return; }
+    ed.value = detailSel.text; ed.base = detailSel.text; // base: detecta alteração externa ao salvar
+  }
   renderModal();
   const el = modal.querySelector('[data-input]');
   if (el) {
@@ -390,6 +394,21 @@ function applyEdit(e, raw, silent) {
   const [kind, field, idx] = e.key.split(':');
   const done = () => { if (!silent) renderModal(); refreshIfStale(); };
   if (!t) return;
+  if (e.key === 'detail') {
+    const sel = detailSel;
+    if (!sel || raw === e.base) return done();
+    const prev = sel.text;
+    sel.text = raw; // otimista; se falhar, volta para a edição com o texto digitado
+    setSaveState('saving');
+    saveDetail(sel.id, sel.file, raw, e.base).then((ok) => {
+      setSaveState(ok ? 'saved' : 'error');
+      if (ok) return;
+      sel.text = prev;
+      ed = { key: 'detail', value: raw, base: e.base };
+      renderModal();
+    });
+    return done();
+  }
   if (e.key === 'title') {
     if (!v || v === t.title) return done();
     return patch({ title: v }, editingId ? 'alterou o título' : undefined);
@@ -501,13 +520,13 @@ function headerHtml(t) {
 function descriptionHtml(t) {
   let inner;
   if (isEd('description')) {
-    inner = `<textarea data-input id="descInput" rows="7" placeholder="Contexto, objetivo, links…" class="field field-flush">${edVal(t.description || '')}</textarea>
+    inner = `<textarea data-input id="descInput" rows="7" placeholder="Contexto, objetivo, links… (aceita Markdown)" class="field field-flush">${edVal(t.description || '')}</textarea>
       <div class="mt-1.5 flex items-center gap-2">
         <button type="button" data-act="savedesc" class="rounded-lg bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-500">Salvar</button>
         <button type="button" data-act="canceledit" class="${GHOST}">Cancelar</button>
         <span class="text-xs ${MUTED}">Ctrl+Enter salva · Esc cancela</span></div>`;
   } else if (t.description) {
-    inner = `<div data-edit="description" role="button" tabindex="0" class="cursor-text whitespace-pre-wrap break-words rounded px-2 py-1.5 text-sm leading-relaxed ${HOVER}">${linkify(t.description)}</div>`;
+    inner = `<div data-edit="description" role="button" tabindex="0" title="Clique para editar" class="cursor-text rounded px-2 py-1.5 ${HOVER}">${renderMarkdown(t.description)}</div>`;
   } else {
     inner = `<button type="button" data-edit="description" class="block w-full rounded bg-slate-100 px-3 py-3 text-left text-sm ${MUTED} hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">Adicionar uma descrição mais detalhada…</button>`;
   }
@@ -546,18 +565,49 @@ function itemsHtml(t, field, title) {
     <ul class="space-y-1">${rows}</ul>${add}${banner}</section>`;
 }
 
+const EDITABLE_FILE = /\.(md|markdown|txt|json|log|ya?ml|csv)$/i;
+
+// Corpo (leitura) do arquivo selecionado: Markdown renderizado para .md, texto cru para o resto
+function detailBodyHtml(sel) {
+  const box = 'max-h-[28rem] overflow-auto rounded-lg p-3';
+  if (!sel || sel.text === undefined) return `<pre id="detailView" class="${box} bg-slate-100 font-mono text-xs dark:bg-slate-800">carregando…</pre>`;
+  if (sel.ok && /\.(md|markdown)$/i.test(sel.file)) return `<div id="detailView" class="${box} bg-slate-50 dark:bg-slate-800/60">${renderMarkdown(sel.text)}</div>`;
+  return `<pre id="detailView" class="${box} whitespace-pre-wrap break-words bg-slate-100 font-mono text-xs dark:bg-slate-800">${esc(sel.text)}</pre>`;
+}
+
 function detailsHtml(t) {
   const info = details[t.id];
   if (!info) {
     return `<section><h3 class="${H_SEC}">📄 Detalhes</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400">Sem pasta de detalhes. Peça a um agente: <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">kanban.js detail init ${esc(t.id)}</code></p></section>`;
+      <p class="text-xs text-slate-500 dark:text-slate-400">Sem pasta de detalhes (contexto, plano e decisões da tarefa em <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">TASK.md</code>).
+        <button type="button" data-act="initdetail" class="ml-1 rounded-lg border border-slate-300 px-2 py-0.5 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800">Criar pasta de detalhes</button></p></section>`;
   }
   const sel = detailSel && detailSel.id === t.id ? detailSel : null;
+  const editing = isEd('detail');
   const tabs = info.files.map((f) => `<button type="button" data-act="file" data-arg="${esc(f)}" class="rounded border px-1.5 py-0.5 font-mono text-[11px] ${sel && sel.file === f ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800'}">${esc(f)}</button>`).join('');
+  const canEdit = !editing && sel && sel.ok && EDITABLE_FILE.test(sel.file);
+  const body = editing
+    ? `<textarea data-input id="detailInput" rows="18" spellcheck="false" aria-label="Conteúdo de ${esc(sel.file)}" class="field field-flush font-mono text-xs">${edVal(sel.text)}</textarea>
+       <div class="mt-1.5 flex items-center gap-2">
+         <button type="button" data-act="savedetail" class="rounded-lg bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-500">Salvar</button>
+         <button type="button" data-act="canceledit" class="${GHOST}">Cancelar</button>
+         <span class="text-xs ${MUTED}">Ctrl+Enter salva · Esc cancela · o arquivo é gravado em <code>${esc(sel.file)}</code></span></div>`
+    : detailBodyHtml(sel);
   return `<section><h3 class="${H_SEC}">📄 Detalhes
-      <button type="button" data-act="copypath" class="ml-auto ${GHOST} font-normal">Copiar caminho</button></h3>
-    <div class="mb-1.5 flex flex-wrap gap-1">${tabs}</div>
-    <pre id="detailView" class="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-100 p-3 font-mono text-xs dark:bg-slate-800">${esc(sel && sel.text !== undefined ? sel.text : 'carregando…')}</pre></section>`;
+      <span class="ml-auto flex gap-1 font-normal">
+        ${canEdit ? `<button type="button" data-edit="detail" class="${GHOST}">✎ Editar</button>` : ''}
+        <button type="button" data-act="copypath" class="${GHOST}">Copiar caminho</button></span></h3>
+    <div class="mb-1.5 flex flex-wrap gap-1">${tabs}</div>${body}</section>`;
+}
+
+async function saveDetail(id, file, content, base) {
+  try {
+    const r = await fetch(fileUrl(id, file), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, base }) });
+    const j = await r.json();
+    if (!r.ok) { showError(j.error); return false; }
+    showError('');
+    return true;
+  } catch (e) { showError('Servidor indisponível'); return false; }
 }
 
 async function ensureDetailView(force) {
@@ -568,16 +618,19 @@ async function ensureDetailView(force) {
   if (!file) return;
   if (!force && detailSel && detailSel.id === t.id && detailSel.file === file && detailSel.text !== undefined) return;
   const id = t.id;
-  detailSel = { id, file, text: detailSel && detailSel.id === id && detailSel.file === file ? detailSel.text : undefined };
-  let text;
+  const same = detailSel && detailSel.id === id && detailSel.file === file;
+  detailSel = { id, file, text: same ? detailSel.text : undefined, ok: same ? detailSel.ok : false };
+  let text, ok = false;
   try {
     const r = await fetch(fileUrl(id, file));
+    ok = r.ok;
     text = r.ok ? await r.text() : (await r.json()).error;
   } catch (e) { text = 'erro ao carregar o arquivo'; }
   if (!detailSel || detailSel.id !== id || detailSel.file !== file) return; // mudou de arquivo/tarefa no meio
-  detailSel.text = text;
-  const pre = $('#detailView');
-  if (pre) pre.textContent = text;
+  if (isEd('detail')) { if (ok) return; } // editando: não sobrescreve; o `base` acusa conflito ao salvar
+  detailSel.text = text; detailSel.ok = ok;
+  if (!ed) renderModal(); // redesenha também o botão "Editar", que depende de `ok`
+  else { const el = $('#detailView'); if (el) el.outerHTML = detailBodyHtml(detailSel); } // outro campo em edição: só o corpo
 }
 
 function activityHtml(t) {
@@ -697,7 +750,10 @@ async function handleAct(act, arg) {
     case 'close': dlg.close(); break;
     case 'create': createTask(); break;
     case 'canceledit': cancelEdit(); break;
-    case 'savedesc': commitEdit(); break;
+    case 'savedesc': case 'savedetail': commitEdit(); break;
+    case 'initdetail':
+      if (await post('/api/details-init', { id: editingId })) { await loadDetails(); renderModal(); }
+      break;
     case 'toggle': { const [f, i] = arg.split(':'); toggleItem(f, Number(i)); break; }
     case 'rmitem': {
       const [f, i] = arg.split(':');
@@ -752,7 +808,7 @@ modal.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const { act, arg } = b.dataset;
-  if (act !== 'due') commitEdit(true);
+  if (!['due', 'canceledit', 'savedesc', 'savedetail'].includes(act)) commitEdit(true);
   handleAct(act, arg);
 });
 modal.addEventListener('keydown', (e) => {

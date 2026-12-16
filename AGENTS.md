@@ -138,6 +138,11 @@ details/
     t_zz99yy/
 ```
 
+A UI (modal da tarefa) renderiza Markdown na descrição e nos arquivos `.md` da pasta, e permite editar `TASK.md`
+e outros arquivos de texto pelo botão "✎ Editar". Escreva em Markdown simples (títulos, listas, `código`, tabelas, links).
+Se o arquivo mudar enquanto o usuário edita, a UI recusa o salvamento e preserva o texto dele: evite reescrever
+`TASK.md` inteiro; prefira `detail append`/`log`.
+
 ### Papel de cada coisa (não misture)
 | Onde | O que vai lá |
 |---|---|
