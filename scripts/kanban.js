@@ -430,6 +430,14 @@ function projects() {
   [...m].sort(([a], [b]) => a.localeCompare(b)).forEach(([k, e]) => console.log(`${k}\t${e.open} abertas\t${e.total} total`));
 }
 
+function init() {
+  const { DATA_DIR, TASKS } = require('../lib/paths');
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (fs.existsSync(TASKS)) return console.log(`já existe: ${DATA_DIR}`);
+  writeAtomic(TASKS, { columns: ['backlog', 'todo', 'doing', 'review', 'done'], priorities: ['urgent', 'high', 'medium', 'low'], tasks: [] });
+  console.log(`criado: ${DATA_DIR}`);
+}
+
 function run(script, args) {
   const r = spawnSync(process.execPath, [path.join(__dirname, script), ...args], { stdio: 'inherit' });
   process.exit(r.status ?? 1);
@@ -475,6 +483,8 @@ ARQUIVO (archive.json, fora do contexto por padrão)
 
 OUTROS
   validate                        valida tasks.json e archive.json
+  where                           mostra a pasta de dados ativa (KANBAN_DATA > .kanban/ > ~/.kanban)
+  init                            cria a pasta de dados com um tasks.json vazio
   help
 
 Ids aceitam sem o prefixo "t_". Use \\n no texto para quebra de linha.`;
@@ -497,6 +507,7 @@ try {
     case 'next': next(pos, opt); break;
     case 'projects': projects(); break;
     case 'where': console.log(require('../lib/paths').DATA_DIR); break;
+    case 'init': init(); break;
     case 'archive': run('archive.js', opt.done ? ['--done'] : pos.map(normId)); break;
     case 'archived': run('archive.js', ['--list', ...pos]); break;
     case 'restore': run('archive.js', ['--restore', normId(pos[0] || ''), ...(pos[1] ? [pos[1]] : [])]); break;

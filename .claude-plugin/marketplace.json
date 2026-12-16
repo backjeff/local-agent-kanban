@@ -1,0 +1,17 @@
+{
+  "name": "kanban-local",
+  "owner": {
+    "name": "jefferson"
+  },
+  "plugins": [
+    {
+      "name": "kanban",
+      "source": "./plugin",
+      "description": "Kanban local em JSON: o agente cria, move e consulta tarefas pelo CLI.",
+      "version": "0.1.0"
+    }
+  ],
+  "metadata": {
+    "description": "Kanban local em JSON para agentes"
+  }
+}

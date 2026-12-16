@@ -9,7 +9,8 @@
     "archive": "node scripts/archive.js",
     "validate": "node scripts/validate.js",
     "build": "tailwindcss -i src/input.css -o public/tailwind.css --minify",
-    "dev": "tailwindcss -i src/input.css -o public/tailwind.css --watch"
+    "dev": "tailwindcss -i src/input.css -o public/tailwind.css --watch",
+    "build:plugin": "node scripts/build-plugin.js"
   },
   "engines": {
     "node": ">=18"
