@@ -115,7 +115,9 @@ function connectClaude() {
   }
   const term = vscode.window.createTerminal('Kanban: Claude Code');
   term.show();
-  term.sendText(`claude plugin marketplace add "${root}" && claude plugin install kanban@kanban-local`);
+  // duas linhas em vez de "&&": o Windows PowerShell 5.1 não tem esse operador
+  term.sendText(`claude plugin marketplace add "${root}"`);
+  term.sendText('claude plugin install kanban@kanban-local');
 }
 
 function activate(context) {
