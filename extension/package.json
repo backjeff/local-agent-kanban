@@ -5,6 +5,14 @@
   "version": "0.1.0",
   "publisher": "jefferson",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backjeff/local-agent-kanban.git"
+  },
+  "bugs": {
+    "url": "https://github.com/backjeff/local-agent-kanban/issues"
+  },
+  "homepage": "https://github.com/backjeff/local-agent-kanban#readme",
   "icon": "media/icon.png",
   "keywords": [
     "kanban",
