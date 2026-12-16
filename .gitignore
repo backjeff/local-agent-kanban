@@ -5,3 +5,7 @@ extension/core/
 extension/media/public/
 extension/claude/
 *.vsix
+tasks.json
+archive.json
+details/
+.kanban/

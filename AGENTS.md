@@ -1,7 +1,7 @@
 # Instruções para agentes: kanban local
 
 Este diretório é um kanban de tarefas de vários projetos. **A única fonte da verdade é `tasks.json`**
-(neste diretório). Você gerencia tarefas editando esse arquivo; a interface web
+(na pasta de dados: `~/.kanban` por padrão; veja a ativa com `node scripts/kanban.js where`; pode ser trocada com `KANBAN_DATA` ou por um `.kanban/` no workspace). Você gerencia tarefas editando esse arquivo; a interface web
 (http://localhost:3456) detecta a mudança e atualiza sozinha. Não precisa de token, API ou login.
 
 ## Não leia `archive.json` (contexto)
