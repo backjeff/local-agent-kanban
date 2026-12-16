@@ -1,31 +1,31 @@
-# Kanban local
+# Local Kanban
 
-Um quadro kanban dentro do VS Code, guardado num arquivo `tasks.json` na sua máquina.
-Sem servidor, sem conta, sem nuvem. O mesmo arquivo é usado pelo plugin do Claude Code, então
-o agente cria e move tarefas e o quadro atualiza sozinho.
+A kanban board inside VS Code, stored in a `tasks.json` file on your machine.
+No server, no account, no cloud. The same file is used by the Claude Code plugin, so
+the agent creates and moves tasks and the board updates itself.
 
-## Como usar
-- **Painel lateral:** clique no ícone "Kanban" na barra de atividades. O layout é compacto, com colunas recolhíveis.
-  Para deixá-lo na barra lateral secundária (direita), arraste o ícone ou o título da view para lá.
-- **Aba do editor:** comando **Kanban: Abrir quadro**, com colunas lado a lado.
-- **Barra de status:** o item "Kanban N" mostra quantas tarefas estão em andamento; o clique abre o painel
-  (ou a aba, com `kanban.statusBarOpens`).
-- **Claude Code:** comando **Kanban: Conectar ao Claude Code** instala o plugin empacotado
-  (skill `kanban` e comando `/kanban`). Requer o `claude` no PATH.
+## How to use
+- **Side panel:** click the "Kanban" icon in the activity bar (the view is named "Board"). The layout is compact, with collapsible columns.
+  To place it in the secondary (right) side bar, drag the icon or the view title there.
+- **Editor tab:** command **Kanban: Open board**, with columns side by side.
+- **Status bar:** the "Kanban N" item shows how many tasks are in progress; clicking it opens the panel
+  (or the tab, with `kanban.statusBarOpens`).
+- **Claude Code:** command **Kanban: Connect to Claude Code (install plugin)** installs the bundled plugin
+  (`kanban` skill and `/kanban` command). Requires `claude` on the PATH.
 
-## Onde ficam os dados
-| Configuração | Efeito |
+## Where the data lives
+| Setting | Effect |
 |---|---|
-| `kanban.scope = auto` (padrão) | usa `.kanban/` do workspace se existir; senão `~/.kanban` |
-| `kanban.scope = global` | sempre `~/.kanban` |
-| `kanban.scope = workspace` | sempre `<workspace>/.kanban` (pode ir para o git) |
-| `kanban.dataDir` | caminho absoluto; ignora `scope` |
+| `kanban.scope = auto` (default) | uses the workspace `.kanban/` if it exists; otherwise `~/.kanban` |
+| `kanban.scope = global` | always `~/.kanban` |
+| `kanban.scope = workspace` | always `<workspace>/.kanban` (can be committed to git) |
+| `kanban.dataDir` | absolute path; overrides `scope` |
 
-Se a pasta ainda não tem quadro, a extensão pergunta antes de criar. Mudar a configuração pede para recarregar a janela.
+If the folder has no board yet, the extension asks before creating one. Changing the setting prompts you to reload the window.
 
-## Privacidade
-Tudo é local. A extensão não faz requisições de rede nem envia telemetria.
+## Privacy
+Everything is local. The extension makes no network requests and sends no telemetry.
 
-## Limitações
-- O plugin do Claude Code não enxerga `kanban.dataDir`; ele usa `KANBAN_DATA`, `.kanban/` ou `~/.kanban`.
-- Depois de atualizar a extensão, rode "Conectar ao Claude Code" de novo para atualizar o plugin.
+## Limitations
+- The Claude Code plugin does not see `kanban.dataDir`; it uses `KANBAN_DATA`, `.kanban/` or `~/.kanban`.
+- After updating the extension, run "Connect to Claude Code" again to update the plugin.

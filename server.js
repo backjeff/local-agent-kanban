@@ -1,4 +1,4 @@
-// Servidor sem dependências: serve a UI e expõe a API (lib/api.js) por HTTP + SSE.
+// Dependency-free server: serves the UI and exposes the API (lib/api.js) over HTTP + SSE.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +17,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
 };
 
-// SSE: repassa os avisos do serviço (mudanças feitas pela UI, por agentes ou à mão)
+// SSE: relays the service notices (changes made by the UI, by agents or by hand)
 const clients = new Set();
 service.subscribe((msg) => { for (const res of clients) res.write(`data: ${msg}\n\n`); });
 
@@ -47,7 +47,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // arquivos estáticos
+  // static files
   const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
   const file = path.normalize(path.join(PUBLIC, rel));
   if (!file.startsWith(PUBLIC)) return send(res, 403, 'forbidden', 'text/plain');
@@ -57,4 +57,4 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, HOST, () => console.log(`Kanban em http://localhost:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`Kanban at http://localhost:${PORT}`));

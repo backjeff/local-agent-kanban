@@ -1,4 +1,4 @@
-// Define a classe "dark" no <html>: segue o VS Code (classes vscode-* no body) ou o sistema.
+// Sets the "dark" class on <html>: follows VS Code (vscode-* classes on body) or the system.
 (function () {
   const mq = matchMedia('(prefers-color-scheme: dark)');
   function apply() {

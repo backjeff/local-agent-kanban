@@ -1,8 +1,8 @@
 @import "tailwindcss";
 @source "../public";
-@custom-variant dark (&:where(.dark, .dark *)); /* classe .dark definida por public/theme.js */
+@custom-variant dark (&:where(.dark, .dark *)); /* .dark class set by public/theme.js */
 
-/* Paleta do quadro (claro/escuro automático via prefers-color-scheme) */
+/* Board palette (light/dark automatic via prefers-color-scheme) */
 @theme {
   --color-urgent: #dc2626;
   --color-high: #ea580c;
@@ -24,7 +24,7 @@
   .lbl { @apply block text-xs font-medium text-slate-500 dark:text-slate-400; }
 }
 
-/* Markdown renderizado (public/md.js): descrição, TASK.md e outros .md de details/ */
+/* Rendered Markdown (public/md.js): description, TASK.md and other .md files in details/ */
 .md { font-size: 0.875rem; line-height: 1.55; overflow-wrap: anywhere; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
@@ -51,6 +51,6 @@
 .dark .md blockquote { border-color: var(--color-slate-600); color: var(--color-slate-400); }
 .dark .md a { color: var(--color-blue-400); }
 
-/* Estados de drag-and-drop controlados via JS */
+/* Drag-and-drop states controlled via JS */
 .card.dragging { opacity: 0.4; }
 .col.over { outline: 2px dashed var(--color-blue-500); outline-offset: -2px; }

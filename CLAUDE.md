@@ -1,4 +1,4 @@
-# Kanban local
+# Local Kanban
 
-Para ler ou alterar tarefas, siga **@AGENTS.md** (fluxo, schema e validação via `npm run validate`).
-A fonte da verdade é `tasks.json`.
+To read or change tasks, follow **@AGENTS.md** (workflow, schema and validation via `npm run validate`).
+The source of truth is `tasks.json`.

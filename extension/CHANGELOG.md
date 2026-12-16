@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.1.0
-- Quadro kanban em aba do editor e no painel lateral (layout compacto).
-- Dados em `tasks.json` (global `~/.kanban`, por workspace `.kanban/` ou pasta configurável).
-- Atualização ao vivo quando o arquivo muda (edição manual ou por agentes).
-- Comando "Conectar ao Claude Code": instala o plugin empacotado (skill + `/kanban`).
+- Kanban board in an editor tab and in the side panel (compact layout).
+- Data in `tasks.json` (global `~/.kanban`, per-workspace `.kanban/`, or a configurable folder).
+- Live updates when the file changes (manual edits or agents).
+- "Connect to Claude Code" command: installs the bundled plugin (skill + `/kanban`).

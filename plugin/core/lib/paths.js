@@ -1,6 +1,6 @@
-// Resolve onde ficam os dados (tasks.json, archive.json, details/).
-// Ordem: KANBAN_DATA > .kanban/ subindo a partir do cwd > pasta do próprio app (legado,
-// se já tiver tasks.json) > ~/.kanban (padrão global).
+// Resolves where the data lives (tasks.json, archive.json, details/).
+// Order: KANBAN_DATA > .kanban/ walking up from the cwd > the app's own folder (legacy,
+// if it already has tasks.json) > ~/.kanban (global default).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

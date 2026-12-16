@@ -1,4 +1,4 @@
-// Extensão "Kanban local": mostra o quadro (public/) num webview e fala com tasks.json via lib/api.js.
+// "Local Kanban" extension: shows the board (public/) in a webview and talks to tasks.json through lib/api.js.
 const vscode = require('vscode');
 const fs = require('fs');
 const os = require('os');
@@ -16,7 +16,7 @@ function workspaceDir() {
   return f && f[0] ? f[0].uri.fsPath : process.cwd();
 }
 
-// Decide a pasta de dados (setting dataDir > scope) e fixa KANBAN_DATA antes de carregar lib/paths.js.
+// Picks the data folder (dataDir setting > scope) and sets KANBAN_DATA before loading lib/paths.js.
 function resolveDir() {
   const cfg = vscode.workspace.getConfiguration('kanban');
   const explicit = cfg.get('dataDir');
@@ -32,7 +32,7 @@ function loadCore() {
   dataDir = resolveDir();
   process.env.KANBAN_DATA = dataDir;
   const pathsId = require.resolve('./core/lib/paths');
-  delete require.cache[pathsId]; // recalcula DATA_DIR com o KANBAN_DATA acima
+  delete require.cache[pathsId]; // recompute DATA_DIR with the KANBAN_DATA set above
   return require('./core/lib/api');
 }
 
@@ -46,14 +46,14 @@ async function initBoard() {
   }
 }
 
-// Cria o serviço sob demanda; se não há tasks.json, pergunta antes de criar.
+// Creates the service on demand; if tasks.json is missing, asks before creating it.
 async function ensureService(askToCreate) {
   if (service) return service;
   if (!fs.existsSync(tasksFile())) {
     if (!askToCreate) return null;
     const pick = await vscode.window.showInformationMessage(
-      `Não há quadro em ${dataDir}. Criar agora?`, 'Criar', 'Cancelar');
-    if (pick !== 'Criar') return null;
+      `There is no board in ${dataDir}. Create it now?`, 'Create', 'Cancel');
+    if (pick !== 'Create') return null;
     await initBoard();
   }
   service = loadCore().createService();
@@ -64,14 +64,14 @@ async function ensureService(askToCreate) {
 
 function updateStatus() {
   if (!statusItem) return;
-  if (!service) { statusItem.text = '$(project) Kanban'; statusItem.tooltip = 'Abrir o quadro'; return; }
+  if (!service) { statusItem.text = '$(project) Kanban'; statusItem.tooltip = 'Open the board'; return; }
   const r = service.handle('GET', '/api/tasks', '');
   if (r.status !== 200) { statusItem.text = '$(warning) Kanban'; statusItem.tooltip = JSON.parse(r.body).error; return; }
   const tasks = JSON.parse(r.body).data.tasks;
   const doing = tasks.filter((t) => t.status === 'doing').length;
   const open = tasks.filter((t) => t.status !== 'done').length;
   statusItem.text = `$(project) Kanban ${doing}`;
-  statusItem.tooltip = `${doing} em andamento, ${open} abertas\n${dataDir}`;
+  statusItem.tooltip = `${doing} in progress, ${open} open\n${dataDir}`;
 }
 
 function html(webview) {
@@ -102,25 +102,25 @@ async function openPanel() {
   panel.onDidDispose(() => { detach(); panel = null; });
 }
 
-// Liga um webview (aba do editor ou view do painel lateral) ao serviço. Retorna a função de limpeza.
+// Connects a webview (editor tab or side panel view) to the service. Returns the cleanup function.
 function attach(webview, svc) {
   webview.html = html(webview);
   const bridge = createBridge(svc, {
     post: (m) => webview.postMessage(m),
     confirm: async (message) =>
-      (await vscode.window.showWarningMessage(message, { modal: true }, 'Excluir')) === 'Excluir',
+      (await vscode.window.showWarningMessage(message, { modal: true }, 'Delete')) === 'Delete',
   });
   const sub = webview.onDidReceiveMessage(bridge.onMessage);
   return () => { sub.dispose(); bridge.dispose(); };
 }
 
-// View do painel lateral (container "kanban"): mesmo quadro, layout compacto pela largura.
+// Side panel view ("kanban" container): same board, compact layout based on width.
 const sidebarProvider = {
   async resolveWebviewView(view) {
     view.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'media')] };
     const svc = await ensureService(true);
     if (!svc) {
-      view.webview.html = '<body style="font-family:sans-serif;padding:12px">Sem quadro. Use o comando <b>Kanban: Criar quadro na pasta de dados</b>.</body>';
+      view.webview.html = '<body style="font-family:sans-serif;padding:12px">No board. Use the command <b>Kanban: Create board in data folder</b>.</body>';
       return;
     }
     const detach = attach(view.webview, svc);
@@ -135,12 +135,12 @@ const statusClick = () =>
 function connectClaude() {
   const root = path.join(ctx.extensionPath, 'claude');
   if (!fs.existsSync(root)) {
-    vscode.window.showErrorMessage('Plugin do Claude Code não está empacotado nesta extensão.');
+    vscode.window.showErrorMessage('The Claude Code plugin is not bundled with this extension.');
     return;
   }
   const term = vscode.window.createTerminal('Kanban: Claude Code');
   term.show();
-  // duas linhas em vez de "&&": o Windows PowerShell 5.1 não tem esse operador
+  // two lines instead of "&&": Windows PowerShell 5.1 does not have that operator
   term.sendText(`claude plugin marketplace add "${root}"`);
   term.sendText('claude plugin install kanban@kanban-local');
 }
@@ -160,7 +160,7 @@ function activate(context) {
     vscode.commands.registerCommand('kanban.init', async () => {
       await initBoard();
       await ensureService(false);
-      vscode.window.showInformationMessage(`Quadro pronto em ${dataDir}`);
+      vscode.window.showInformationMessage(`Board ready in ${dataDir}`);
     }),
     vscode.commands.registerCommand('kanban.revealData', async () => {
       await ensureService(true);
@@ -169,12 +169,12 @@ function activate(context) {
     vscode.commands.registerCommand('kanban.connectClaude', connectClaude),
     vscode.workspace.onDidChangeConfiguration(async (e) => {
       if (!e.affectsConfiguration('kanban')) return;
-      const pick = await vscode.window.showInformationMessage('Configuração do Kanban alterada. Recarregar a janela para aplicar?', 'Recarregar');
-      if (pick === 'Recarregar') vscode.commands.executeCommand('workbench.action.reloadWindow');
+      const pick = await vscode.window.showInformationMessage('Kanban settings changed. Reload the window to apply?', 'Reload');
+      if (pick === 'Reload') vscode.commands.executeCommand('workbench.action.reloadWindow');
     }),
     { dispose: () => { if (service) service.close(); } },
   );
-  ensureService(false).catch(() => {}); // só liga o serviço se já existir tasks.json
+  ensureService(false).catch(() => {}); // only starts the service if tasks.json already exists
 }
 
 function deactivate() { if (service) service.close(); }

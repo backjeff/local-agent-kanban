@@ -1,5 +1,5 @@
-// Transporte do webview: faz fetch('/api/...') e EventSource('/api/events') (usados por app.js)
-// funcionarem por postMessage com a extensão, sem servidor HTTP. Carregado antes de app.js.
+// Webview transport: makes fetch('/api/...') and EventSource('/api/events') (used by app.js)
+// work over postMessage with the extension, without an HTTP server. Loaded before app.js.
 (function () {
   const vscode = acquireVsCodeApi();
   let seq = 0;

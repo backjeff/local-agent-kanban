@@ -1,10 +1,10 @@
 ---
-description: Gerencia o kanban (ex.: /kanban next, /kanban add "título" --project x, /kanban list --open)
-argument-hint: <comando> [args]  (vazio = lista tarefas abertas)
+description: Manages the kanban (e.g. /kanban next, /kanban add "title" --project x, /kanban list --open)
+argument-hint: <command> [args]  (empty = list open tasks)
 allowed-tools: Bash(node:*)
 ---
 
-Use a skill `kanban` para executar o pedido abaixo no kanban do usuário.
-Se estiver vazio, rode `list --open` e resuma por projeto e prioridade.
+Use the `kanban` skill to carry out the request below on the user's kanban.
+If it is empty, run `list --open` and summarize by project and priority.
 
-Pedido: $ARGUMENTS
+Request: $ARGUMENTS

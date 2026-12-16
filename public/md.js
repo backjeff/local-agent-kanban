@@ -1,13 +1,13 @@
-// Renderizador de Markdown mínimo, sem dependências. Todo o texto é escapado antes de virar HTML;
-// só links http(s)/mailto são aceitos; imagens e HTML cru não são interpretados.
-// Suporta: títulos, negrito/itálico/riscado, `código`, blocos ```, listas (aninhadas, numeradas, [ ] tarefas),
-// citações, tabelas, linha horizontal e links. Uso: renderMarkdown(texto) -> string HTML (<div class="md">).
+// Minimal dependency-free Markdown renderer. All text is escaped before becoming HTML;
+// only http(s)/mailto links are accepted; images and raw HTML are not interpreted.
+// Supports: headings, bold/italic/strikethrough, `code`, ``` blocks, lists (nested, numbered, [ ] tasks),
+// blockquotes, tables, horizontal rules and links. Usage: renderMarkdown(text) -> HTML string (<div class="md">).
 (function (root) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const URL_RE = 'https?:\\/\\/[^\\s<>"]+|mailto:[^\\s<>")]+';
-  const LINK_URL = 'https?:\\/\\/[^\\s<>")]+|mailto:[^\\s<>")]+'; // dentro de [texto](url) o ")" fecha o link
+  const LINK_URL = 'https?:\\/\\/[^\\s<>")]+|mailto:[^\\s<>")]+'; // inside [text](url) the ")" closes the link
 
-  function trimUrl(u) { // pontuação final não faz parte do link
+  function trimUrl(u) { // trailing punctuation is not part of the link
     const tail = (u.match(/[.,;:!?)\]]+$/) || [''])[0];
     return tail ? [u.slice(0, -tail.length), tail] : [u, ''];
   }
@@ -71,7 +71,7 @@
         const buf = [];
         i++;
         while (i < lines.length && !/^```\s*$/.test(lines[i])) buf.push(lines[i++]);
-        i++; // fecha a cerca (ou fim do texto)
+        i++; // closes the fence (or end of text)
         out += `<pre><code>${esc(buf.join('\n'))}</code></pre>`;
         continue;
       }
@@ -88,7 +88,7 @@
         const buf = [];
         while (i < lines.length && lines[i].trim() && (LIST_RE.test(lines[i]) || /^\s+\S/.test(lines[i]))) {
           if (LIST_RE.test(lines[i])) buf.push(lines[i]);
-          else buf[buf.length - 1] += ' ' + lines[i].trim(); // continuação indentada
+          else buf[buf.length - 1] += ' ' + lines[i].trim(); // indented continuation
           i++;
         }
         out += renderList(buf);

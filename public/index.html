@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,13 +11,13 @@
 <body class="min-h-screen bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
   <header class="flex flex-wrap items-center gap-3 px-4 py-3">
     <h1 class="mr-2 text-lg font-bold tracking-tight">Kanban</h1>
-    <select id="fProject" class="field w-auto"><option value="">Todos os projetos</option></select>
-    <select id="fTag" class="field w-auto"><option value="">Todas as tags</option></select>
+    <select id="fProject" class="field w-auto"><option value="">All projects</option></select>
+    <select id="fTag" class="field w-auto"><option value="">All tags</option></select>
     <label class="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
-      <input type="checkbox" id="fSort" checked class="accent-blue-600"> ordenar por prioridade
+      <input type="checkbox" id="fSort" checked class="accent-blue-600"> sort by priority
     </label>
     <span id="status" class="ml-auto text-xs text-slate-500 dark:text-slate-400"></span>
-    <button id="newBtn" class="rounded-lg bg-blue-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">+ Nova tarefa</button>
+    <button id="newBtn" class="rounded-lg bg-blue-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">+ New task</button>
   </header>
 
   <div id="error" hidden class="mx-4 mb-2 rounded-lg bg-red-600 px-3 py-2 text-sm text-white"></div>
@@ -25,8 +25,8 @@
   <main id="board" class="flex items-start gap-3 overflow-x-auto px-4 pb-6"></main>
 
   <datalist id="projects"></datalist>
-  <!-- Modal da tarefa: o conteúdo é desenhado por app.js (renderModal) -->
-  <dialog id="dlg" aria-label="Detalhes da tarefa" class="m-auto w-[min(880px,96vw)] overflow-hidden rounded-xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-black/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+  <!-- Task modal: the content is drawn by app.js (renderModal) -->
+  <dialog id="dlg" aria-label="Task details" class="m-auto w-[min(880px,96vw)] overflow-hidden rounded-xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-black/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
     <div id="dlgBody" tabindex="-1" class="outline-none flex max-h-[92vh] flex-col"></div>
   </dialog>
   <script src="md.js"></script>

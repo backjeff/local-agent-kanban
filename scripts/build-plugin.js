@@ -1,5 +1,5 @@
-// Copia lib/ e scripts/ para plugin/core/ (o plugin é instalado isolado, sem acesso ao resto do repo).
-// Uso: npm run build:plugin
+// Copies lib/ and scripts/ into plugin/core/ (the plugin is installed in isolation, with no access to the rest of the repo).
+// Usage: npm run build:plugin
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
@@ -12,4 +12,4 @@ for (const [src, dst, skip] of [['lib', 'lib', []], ['scripts', 'scripts', ['bui
     fs.copyFileSync(path.join(root, src, f), path.join(out, dst, f));
   }
 }
-console.log('plugin/core atualizado');
+console.log('plugin/core updated');

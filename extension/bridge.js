@@ -1,5 +1,5 @@
-// Roteia mensagens do webview para o serviço da API. Sem dependência do módulo "vscode" (testável).
-// confirm(message) -> Promise<boolean>; post(msg) envia ao webview.
+// Routes webview messages to the API service. No dependency on the "vscode" module (testable).
+// confirm(message) -> Promise<boolean>; post(msg) sends to the webview.
 function createBridge(service, { confirm, post }) {
   const unsubscribe = service.subscribe((data) => post({ type: 'event', data }));
   async function onMessage(m) {

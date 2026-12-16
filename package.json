@@ -1,7 +1,7 @@
 {
   "name": "kanban-local",
   "version": "1.0.0",
-  "description": "Kanban local que guarda tudo em tasks.json",
+  "description": "Local kanban that stores everything in tasks.json",
   "private": true,
   "scripts": {
     "start": "node server.js",

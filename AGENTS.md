@@ -1,39 +1,40 @@
-# Instruções para agentes: kanban local
+# Instructions for agents: local kanban
 
-Este diretório é um kanban de tarefas de vários projetos. **A única fonte da verdade é `tasks.json`**
-(na pasta de dados: `~/.kanban` por padrão; veja a ativa com `node scripts/kanban.js where`; pode ser trocada com `KANBAN_DATA` ou por um `.kanban/` no workspace). Você gerencia tarefas editando esse arquivo; a interface web
-(http://localhost:3456) detecta a mudança e atualiza sozinha. Não precisa de token, API ou login.
+This directory is a kanban of tasks from several projects. **The only source of truth is `tasks.json`**
+(in the data folder: `~/.kanban` by default; see the active one with `node scripts/kanban.js where`; it can be changed with `KANBAN_DATA` or by a `.kanban/` in the workspace). You manage tasks by editing that file; the web interface
+(http://localhost:3456) detects the change and updates itself. No token, API or login needed.
 
-## Não leia `archive.json` (contexto)
+## Do not read `archive.json` (context)
 
-`archive.json` guarda tarefas antigas e pode ficar grande. **Não o abra nem o leia por padrão.**
-Para procurar algo arquivado use `npm run archive -- --list [projeto]`. Nunca edite `archive.json`
-manualmente e não copie tarefas dele para `tasks.json`; use `--restore`.
+`archive.json` holds old tasks and can grow large. **Do not open or read it by default.**
+To look for something archived use `npm run archive -- --list [project]`. Never edit `archive.json`
+by hand and do not copy tasks from it into `tasks.json`; use `--restore`.
 
-## Forma preferida: o CLI
+## Preferred way: the CLI
 
-Prefira `node scripts/kanban.js <comando>` (ou `npm run kanban -- <comando>`) a editar o JSON: ele gera
-`id` e datas, valida status/prioridade/prazo, evita variações de nome de projeto e grava com segurança.
-Cobre tudo: `add`, `list`, `show`, `next`, `projects`, `move`, `edit`, `note`, `check`, `delete`,
-`accept`, `detail` (pasta de detalhes, veja a seção própria abaixo), `archive`, `archived`, `restore`,
-`validate`. Rode `help` para a lista completa com opções.
-Exemplos:
+Prefer `node scripts/kanban.js <command>` (or `npm run kanban -- <command>`) over editing the JSON: it generates
+`id` and dates, validates status/priority/due date, avoids project-name variations and writes safely.
+It covers everything: `add`, `list`, `show`, `next`, `projects`, `move`, `edit`, `note`, `check`, `delete`,
+`accept`, `detail` (details folder, see its own section below), `archive`, `archived`, `restore`,
+`validate`. Run `help` for the full list with options.
+Examples:
 ```
-node scripts/kanban.js add "Corrigir timeout" --project api-clientes --priority high --due +3d
-node scripts/kanban.js list --project api-clientes --open
+node scripts/kanban.js add "Fix timeout" --project customer-api --priority high --due +3d
+node scripts/kanban.js list --project customer-api --open
 node scripts/kanban.js move abc123 doing
 ```
-Editar `tasks.json` à mão continua permitido; nesse caso siga o fluxo abaixo.
+Editing `tasks.json` by hand is still allowed; in that case follow the workflow below.
+Due-date shortcuts: `YYYY-MM-DD`, `today`, `tomorrow`, `+Nd`, `none`. `note <id> "text"` adds a comment.
 
-## Fluxo obrigatório ao editar o JSON à mão
+## Mandatory workflow when editing the JSON by hand
 
-1. **Leia** `tasks.json` imediatamente antes de editar (o usuário ou outro agente pode ter mudado algo).
-2. **Faça edições cirúrgicas**: altere só a tarefa pedida (use Edit, não reescreva o arquivo inteiro).
-   Reescrever tudo apaga mudanças concorrentes.
-3. **Valide**: rode `npm run validate` (a partir deste diretório). Corrija até aparecer `OK`.
-4. Confirme ao usuário o que mudou (id + título).
+1. **Read** `tasks.json` immediately before editing (the user or another agent may have changed something).
+2. **Make surgical edits**: change only the requested task (use Edit, do not rewrite the whole file).
+   Rewriting everything wipes out concurrent changes.
+3. **Validate**: run `npm run validate` (from this directory). Fix until `OK` appears.
+4. Confirm to the user what changed (id + title).
 
-Nunca edite `public/`, `server.js` ou `src/` para gerenciar tarefas. Eles são o código do app.
+Never edit `public/`, `server.js` or `src/` to manage tasks. They are the app's code.
 
 ## Schema
 
@@ -41,182 +42,184 @@ Nunca edite `public/`, `server.js` ou `src/` para gerenciar tarefas. Eles são o
 {
   "columns": ["backlog", "todo", "doing", "review", "done"],
   "priorities": ["urgent", "high", "medium", "low"],
-  "tasks": [ { ...tarefa } ]
+  "tasks": [ { ...task } ]
 }
 ```
 
-| Campo         | Obrigatório | Regra |
-|---------------|-------------|-------|
-| `id`          | sim | string única e estável, formato `t_` + 6 caracteres `[a-z0-9]` (ex.: `t_k3m9x2`). Nunca mude nem reutilize. |
-| `title`       | sim | texto curto e objetivo, começando com verbo quando possível. |
-| `project`     | recomendado | nome do projeto, **sempre igual** para o mesmo projeto (minúsculas, hífen: `api-clientes`). Antes de criar um novo, veja os já usados no arquivo. |
-| `status`      | sim | exatamente um valor de `columns`. |
-| `priority`    | sim | exatamente um valor de `priorities`. `urgent` é o mais importante. Padrão se não souber: `medium`. |
-| `description` | não | markdown; use `\n` para quebras de linha (é JSON). Pode ser `""`. |
-| `tags`        | não | array de strings curtas em minúsculas: `["bug", "docs"]`. |
-| `acceptance`  | não | critérios de aceite: array de `{ "text": "...", "done": false }`. Condições verificáveis que definem "pronto" (ver seção abaixo). |
-| `checklist`   | não | array de `{ "text": "...", "done": false }`. |
-| `comments`    | não | comentários: array de `{ "id", "text", "at", "by" }` (`by`: `user`/`agent`). **Não edite à mão**: use `note <id> "texto"`; a UI mostra em "Comentários e atividade". |
-| `activity`    | não | rastro automático de mudanças (`{ "at", "by", "text" }`, máx. 50). Gravado pelo CLI/UI em `move`, `edit`, `accept`, `check`; não escreva à mão. |
-| `due`         | não | `YYYY-MM-DD`. **Omita o campo** se não houver prazo (não use `null` nem `""`). |
-| `createdAt`   | sim | ISO 8601 UTC, ex.: `2026-12-15T12:00:00.000Z`. Definido na criação, nunca muda. |
-| `updatedAt`   | sim | ISO 8601 UTC. **Atualize sempre que alterar a tarefa.** |
+| Field         | Required | Rule |
+|---------------|----------|------|
+| `id`          | yes | unique, stable string, format `t_` + 6 characters `[a-z0-9]` (e.g. `t_k3m9x2`). Never change or reuse it. |
+| `title`       | yes | short, objective text, starting with a verb when possible. |
+| `project`     | recommended | project name, **always the same** for the same project (lowercase, hyphen: `customer-api`). Before creating a new one, check the ones already used in the file. |
+| `status`      | yes | exactly one value from `columns`. |
+| `priority`    | yes | exactly one value from `priorities`. `urgent` is the most important. Default if unsure: `medium`. |
+| `description` | no | markdown; use `\n` for line breaks (it is JSON). May be `""`. |
+| `tags`        | no | array of short lowercase strings: `["bug", "docs"]`. |
+| `acceptance`  | no | acceptance criteria: array of `{ "text": "...", "done": false }`. Verifiable conditions that define "done" (see section below). |
+| `checklist`   | no | array of `{ "text": "...", "done": false }`. |
+| `comments`    | no | comments: array of `{ "id", "text", "at", "by" }` (`by`: `user`/`agent`). **Do not edit by hand**: use `note <id> "text"`; the UI shows them under "Comments and activity". |
+| `activity`    | no | automatic trail of changes (`{ "at", "by", "text" }`, max 50). Written by the CLI/UI on `move`, `edit`, `accept`, `check`; do not write by hand. |
+| `due`         | no | `YYYY-MM-DD`. **Omit the field** if there is no due date (do not use `null` or `""`). |
+| `createdAt`   | yes | ISO 8601 UTC, e.g. `2026-12-15T12:00:00.000Z`. Set on creation, never changes. |
+| `updatedAt`   | yes | ISO 8601 UTC. **Update it whenever you change the task.** |
 
-Obtenha o horário atual em UTC (não invente): `node -e "console.log(new Date().toISOString())"`.
+Get the current time in UTC (do not make it up): `node -e "console.log(new Date().toISOString())"`.
 
-## Receitas
+## Recipes
 
-**Criar tarefa**: acrescente um objeto ao fim do array `tasks`. Gere o id com
-`node -e "console.log('t_'+Math.random().toString(36).slice(2,8))"` e confira que não existe no arquivo.
+**Create a task**: append an object to the end of the `tasks` array. Generate the id with
+`node -e "console.log('t_'+Math.random().toString(36).slice(2,8))"` and check it does not exist in the file.
 ```json
 {
   "id": "t_k3m9x2",
-  "title": "Corrigir timeout no endpoint de pedidos",
-  "project": "api-clientes",
+  "title": "Fix timeout on the orders endpoint",
+  "project": "customer-api",
   "status": "todo",
   "priority": "high",
-  "description": "Contexto e critério de pronto.",
+  "description": "Context and definition of done.",
   "tags": ["bug"],
-  "checklist": [{ "text": "Reproduzir", "done": false }],
+  "checklist": [{ "text": "Reproduce", "done": false }],
   "due": "2026-12-20",
   "createdAt": "2026-12-15T12:00:00.000Z",
   "updatedAt": "2026-12-15T12:00:00.000Z"
 }
 ```
-Sem prioridade ou coluna informadas: `priority: "medium"`, `status: "backlog"`.
+With no priority or column given: `priority: "medium"`, `status: "backlog"`.
 
-**Mover de coluna**: altere só `status` e `updatedAt`. Ao concluir, use `"done"` (não apague).
+**Move to another column**: change only `status` and `updatedAt`. When finished, use `"done"` (do not delete).
 
-**Mudar prioridade / prazo / título**: altere o campo e `updatedAt`.
+**Change priority / due date / title**: change the field and `updatedAt`.
 
-**Marcar item de checklist**: troque `done` para `true` do item e atualize `updatedAt`.
-Quando todos os itens estiverem concluídos, **não mova a tarefa sozinho**; sugira ao usuário.
+**Check off a checklist item**: set the item's `done` to `true` and update `updatedAt`.
+When all items are complete, **do not move the task yourself**; suggest it to the user.
 
-**Arquivar** (economiza contexto): tarefas que não precisam mais aparecer saem de `tasks.json` e vão
-para `archive.json`, mostrado na coluna "Arquivados" da UI. **Não mova à mão**; use o comando, que
-faz a transferência com segurança:
+**Archive** (saves context): tasks that no longer need to appear leave `tasks.json` and go to
+`archive.json`, shown in the UI's "Archived" column. **Do not move by hand**; use the command, which
+does the transfer safely:
 ```
-npm run archive -- t_abc123 t_def456        # arquiva tarefas específicas
-npm run archive -- --done                   # arquiva todas as tarefas com status "done"
-npm run archive -- --list [projeto]         # busca no arquivo (uma linha por tarefa)
-npm run archive -- --restore t_abc123 todo  # devolve ao quadro (status padrão: backlog)
+npm run archive -- t_abc123 t_def456        # archives specific tasks
+npm run archive -- --done                   # archives all tasks with status "done"
+npm run archive -- --list [project]         # searches the archive (one line per task)
+npm run archive -- --restore t_abc123 todo  # puts it back on the board (default status: backlog)
 ```
-Arquive por iniciativa própria só se o usuário pedir. Se `tasks.json` estiver grande e o usuário
-autorizar, sugira `--done`.
+Archive on your own initiative only if the user asks. If `tasks.json` is large and the user
+authorizes it, suggest `--done`.
 
-**Excluir**: só se o usuário pedir explicitamente. Prefira mover para `done` e depois arquivar.
+**Delete**: only if the user explicitly asks. Prefer moving to `done` and then archiving.
 
-**Ordem**: a posição no array define a ordem dos cards dentro da coluna (a UI pode reordenar por
-prioridade na exibição, sem alterar o arquivo). Para priorizar visualmente, mude `priority`.
+**Order**: the position in the array defines the order of the cards within the column (the UI may reorder by
+priority when displaying, without changing the file). To prioritize visually, change `priority`.
 
-## Critérios de aceite (`acceptance`): como saber se terminou
+## Acceptance criteria (`acceptance`): how to know you are done
 
-Se a tarefa tem `acceptance`, ela **só está pronta quando todos os critérios forem atendidos**.
-`checklist` são passos de execução; `acceptance` são as condições de "pronto".
+If the task has `acceptance`, it is **only done when all criteria are met**.
+`checklist` items are execution steps; `acceptance` items are the conditions for "done".
 
-1. **Antes de começar**, rode `show <id>` e leia os critérios. Se estiverem vagos ou não verificáveis, peça ao usuário para esclarecer (ou proponha critérios melhores com `accept <id> add "..."`).
-2. **Ao terminar o trabalho, verifique cada critério de verdade** (rode os testes, execute o comando, confira o resultado). Só então marque: `accept <id> done <n>`. Nunca marque por suposição.
-3. **Se um critério falhar ou não puder ser verificado**, deixe-o pendente, registre o motivo com `note <id> "..."` e avise o usuário. Não mova a tarefa para frente.
-4. **Todos atendidos**: mova para `review` (`move <id> review`) e resuma ao usuário o que foi verificado. `done` é decisão do usuário; mover para `done` com critérios pendentes gera um aviso.
-5. **Criando tarefas**: quando o objetivo for claro, inclua critérios com `--accept "..."` (repetível). Escreva-os como fatos verificáveis ("o endpoint retorna 200 com token válido"), não como intenções ("melhorar login").
+1. **Before starting**, run `show <id>` and read the criteria. If they are vague or not verifiable, ask the user to clarify (or propose better criteria with `accept <id> add "..."`).
+2. **When you finish the work, really verify each criterion** (run the tests, execute the command, check the result). Only then mark it: `accept <id> done <n>`. Never mark by assumption.
+3. **If a criterion fails or cannot be verified**, leave it pending, record the reason with `note <id> "..."` and warn the user. Do not move the task forward.
+4. **All met**: move to `review` (`move <id> review`) and summarize to the user what was verified. `done` is the user's decision; moving to `done` with pending criteria produces a warning.
+5. **Creating tasks**: when the goal is clear, include criteria with `--accept "..."` (repeatable). Write them as verifiable facts ("the endpoint returns 200 with a valid token"), not intentions ("improve login").
 
-Sem `acceptance`, siga o julgamento normal e peça confirmação ao usuário antes de considerar concluída.
+Without `acceptance`, use normal judgment and ask the user for confirmation before considering it finished.
 
-## Pasta de detalhes (`details/<id>/`): contexto que não cabe no card
+## Details folder (`details/<id>/`): context that does not fit on the card
 
-`tasks.json` guarda só o **resumo** de cada tarefa (título, status, prioridade, critérios...). Quando a
-tarefa precisa de contexto, plano, decisões, pesquisa ou anexos, isso vai numa pasta própria:
+`tasks.json` holds only the **summary** of each task (title, status, priority, criteria...). When the
+task needs context, a plan, decisions, research or attachments, these go in a folder of their own:
 
 ```
 details/
-  t_ab12cd/            <- uma pasta por tarefa, nome = id da tarefa
-    TASK.md            <- ARQUIVO PRINCIPAL: o que um agente lê primeiro
-    plano.md           <- (opcional) qualquer outro arquivo de apoio
-    pesquisa/api-x.md  <- (opcional) subpastas são permitidas
-    anexos/erro.log
-  _archived/           <- pastas das tarefas arquivadas (movidas automaticamente)
+  t_ab12cd/            <- one folder per task, name = task id
+    TASK.md            <- MAIN FILE: what an agent reads first
+    plan.md            <- (optional) any other supporting file
+    research/api-x.md  <- (optional) subfolders are allowed
+    attachments/error.log
+  _archived/           <- folders of archived tasks (moved automatically)
     t_zz99yy/
 ```
 
-A UI (modal da tarefa) renderiza Markdown na descrição e nos arquivos `.md` da pasta, e permite editar `TASK.md`
-e outros arquivos de texto pelo botão "✎ Editar". Escreva em Markdown simples (títulos, listas, `código`, tabelas, links).
-Se o arquivo mudar enquanto o usuário edita, a UI recusa o salvamento e preserva o texto dele: evite reescrever
-`TASK.md` inteiro; prefira `detail append`/`log`.
+The UI (task modal) renders Markdown in the description and in the folder's `.md` files, and lets you edit `TASK.md`
+and other text files with the "✎ Edit" button. Write in simple Markdown (headings, lists, `code`, tables, links).
+If the file changes while the user is editing, the UI refuses to save and preserves their text: avoid rewriting
+the whole `TASK.md`; prefer `detail append`/`log`.
 
-### Papel de cada coisa (não misture)
-| Onde | O que vai lá |
+### Role of each thing (do not mix them)
+| Where | What goes there |
 |---|---|
-| `tasks.json` (campos) | resumo e estado: `title`, `status`, `priority`, `due`, `acceptance`, `checklist`. **Fonte da verdade do estado.** |
-| `details/<id>/TASK.md` | o "briefing" da tarefa: contexto, objetivo, plano, decisões, resultado e log de progresso. Texto curto e útil. |
-| outros arquivos da pasta | material volumoso ou bruto: pesquisa, rascunhos, logs, saídas de comando, trechos de código, anexos. |
+| `tasks.json` (fields) | summary and state: `title`, `status`, `priority`, `due`, `acceptance`, `checklist`. **Source of truth for state.** |
+| `details/<id>/TASK.md` | the task's "briefing": context, objective, plan, decisions, result and progress log. Short, useful text. |
+| other files in the folder | bulky or raw material: research, drafts, logs, command output, code snippets, attachments. |
 
-**Regras de ouro**
-1. **Não duplique** estado no `TASK.md` (status, prioridade, prazo, critérios): ele ficaria desatualizado. Para mudar esses campos use `move`/`edit`/`accept`.
-2. **`TASK.md` é lido inteiro por agentes, então mantenha-o enxuto** (idealmente < 150 linhas). Se um assunto cresce, mova para outro arquivo e deixe uma linha no índice `## Arquivos` do `TASK.md` explicando o que é e quando ler.
-3. **Nunca grave segredos** (senhas, tokens, chaves, dados pessoais) em `details/`. Ponha o *nome* do segredo/onde ele está, não o valor.
-4. **Só mexa em `details/<id>/` da tarefa em que está trabalhando**, e apenas pelo comando `detail` (ou, na falta dele, editando os arquivos com cuidado dentro da pasta correta). Não crie pastas soltas em `details/`.
-5. Nomes de arquivo: minúsculos, com hífen, sem espaços (`plano-migracao.md`, `pesquisa/oauth-flows.md`). Formato preferido: Markdown.
+**Golden rules**
+1. **Do not duplicate** state in `TASK.md` (status, priority, due date, criteria): it would go stale. To change those fields use `move`/`edit`/`accept`.
+2. **`TASK.md` is read whole by agents, so keep it lean** (ideally < 150 lines). If a topic grows, move it to another file and leave a line in the `## Files` index of `TASK.md` explaining what it is and when to read it.
+3. **Never store secrets** (passwords, tokens, keys, personal data) in `details/`. Put the *name* of the secret/where it is, not the value.
+4. **Only touch `details/<id>/` of the task you are working on**, and only through the `detail` command (or, failing that, editing the files carefully inside the right folder). Do not create loose folders in `details/`.
+5. File names: lowercase, with hyphens, no spaces (`migration-plan.md`, `research/oauth-flows.md`). Preferred format: Markdown.
 
-### O `TASK.md`: seções e como preencher
-O `detail init` gera este modelo (título e descrição da tarefa já entram em *Contexto*):
+### `TASK.md`: sections and how to fill them in
+`detail init` generates this template (the task's title and description already go into *Context*):
 
-| Seção | Conteúdo |
+| Section | Content |
 |---|---|
-| `## Contexto` | por que a tarefa existe; background, links, restrições, o que já foi tentado. |
-| `## Objetivo` | o que deve ser entregue, em poucas linhas (o "pronto" verificável fica em `acceptance`). |
-| `## Plano` | abordagem, passos, arquivos/módulos envolvidos, riscos. Atualize se o plano mudar. |
-| `## Arquivos` | índice dos outros arquivos da pasta: `` `nome.md`: para que serve ``. Mantenha atualizado. |
-| `## Decisões` | uma linha por decisão: o que foi decidido **e por quê**. |
-| `## Resultado` | preencher **ao terminar**: o que foi feito, como cada critério foi verificado, pendências. |
-| `## Log de progresso` | seção final; `detail log` acrescenta linhas datadas aqui. |
+| `## Context` | why the task exists; background, links, constraints, what has already been tried. |
+| `## Objective` | what must be delivered, in a few lines (the verifiable "done" lives in `acceptance`). |
+| `## Plan` | approach, steps, files/modules involved, risks. Update it if the plan changes. |
+| `## Files` | index of the other files in the folder: `` `name.md`: what it is for ``. Keep it up to date. |
+| `## Decisions` | one line per decision: what was decided **and why**. |
+| `## Result` | fill in **when finished**: what was done, how each criterion was verified, pending items. |
+| `## Progress log` | final section; `detail log` appends dated lines here. |
 
-### Fluxo recomendado
-1. **Ao pegar uma tarefa**: `show <id>` (veja se há linha `detalhes:` ou marcador `+D` no `list`). Se houver, `detail show <id>` e leia o `TASK.md` **antes** de agir. Leia outros arquivos (`detail show <id> arquivo`) só se o `TASK.md` indicar que são necessários para o seu trabalho.
-2. **Se a tarefa é complexa e não tem pasta**: `detail init <id>`, preencha *Contexto*, *Objetivo* e *Plano* (`detail write`/`append`). Tarefas simples não precisam de pasta: não crie por reflexo.
-3. **Durante o trabalho**: registre marcos com `detail log <id> "..."` (o que fez, o que descobriu, bloqueios). Guarde material bruto em arquivos próprios e indexe no `TASK.md`.
-4. **Ao terminar**: preencha `## Resultado` (feito, verificação de cada critério, pendências), marque `accept`, e `move <id> review`.
-5. **Arquivar a tarefa** move a pasta junto para `details/_archived/<id>/`; **restaurar** traz de volta. `delete` mantém a pasta (aviso exibido) e `validate` acusa pastas órfãs.
+Files created earlier with the old Portuguese headings (`Contexto`, `Objetivo`, `Plano`, `Arquivos`, `Decisões`, `Resultado`, `Log de progresso`) keep working.
 
-### Comandos
+### Recommended workflow
+1. **When picking up a task**: `show <id>` (check for a `details:` line or the `+D` marker in `list`). If there is one, `detail show <id>` and read `TASK.md` **before acting**. Read other files (`detail show <id> file`) only if `TASK.md` indicates they are needed for your work.
+2. **If the task is complex and has no folder**: `detail init <id>`, fill in *Context*, *Objective* and *Plan* (`detail write`/`append`). Simple tasks do not need a folder: do not create one by reflex.
+3. **During the work**: record milestones with `detail log <id> "..."` (what you did, what you found, blockers). Keep raw material in files of their own and index them in `TASK.md`.
+4. **When finished**: fill in `## Result` (done, verification of each criterion, pending items), mark `accept`, and `move <id> review`.
+5. **Archiving the task** moves the folder along to `details/_archived/<id>/`; **restoring** brings it back. `delete` keeps the folder (warning shown) and `validate` reports orphan folders.
+
+### Commands
 ```
-detail list                                   # tarefas com pasta de detalhes
-detail init <id> [--force]                    # cria details/<id>/TASK.md (--force recria só o TASK.md)
-detail show <id> [arquivo]                    # imprime TASK.md (ou o arquivo indicado)
-detail ls <id>                                # arquivos da pasta e tamanhos
-detail path <id> [arquivo]                    # caminho absoluto, para abrir/editar com outras ferramentas
-detail write <id> [arquivo] --text "..."      # cria/sobrescreve (padrão: TASK.md). Também: --stdin | --from-file <origem>
-detail append <id> [arquivo] --text "..."     # acrescenta ao fim. Também: --stdin | --from-file; --stamp prefixa data/hora
-detail log <id> "texto"                       # atalho: acrescenta "- [data hora UTC] texto" ao fim do TASK.md
-detail rm <id> [arquivo] --yes                # apaga um arquivo (sem arquivo: a pasta inteira)
-add "Título" ... --detail                     # cria a tarefa já com a pasta de detalhes
+detail list                                   # tasks that have a details folder
+detail init <id> [--force]                    # creates details/<id>/TASK.md (--force recreates only TASK.md)
+detail show <id> [file]                       # prints TASK.md (or the given file)
+detail ls <id>                                # files in the folder and sizes
+detail path <id> [file]                       # absolute path, to open/edit with other tools
+detail write <id> [file] --text "..."         # creates/overwrites (default: TASK.md). Also: --stdin | --from-file <source>
+detail append <id> [file] --text "..."        # appends to the end. Also: --stdin | --from-file; --stamp prefixes date/time
+detail log <id> "text"                        # shortcut: appends "- [date time UTC] text" to the end of TASK.md
+detail rm <id> [file] --yes                   # deletes a file (without a file: the whole folder)
+add "Title" ... --detail                      # creates the task already with the details folder
 ```
-- `\n` dentro de `--text` vira quebra de linha. Para textos grandes ou com aspas, use `--stdin` ou `--from-file`.
-- `write` **sobrescreve** o arquivo inteiro; para não perder conteúdo, prefira `append`/`log`, ou leia (`detail show`) antes de reescrever.
-- `--from-file` em `write` copia o arquivo byte a byte (serve para imagens e anexos).
-- Caminhos devem ser relativos à pasta da tarefa; o comando recusa `..` e caminhos absolutos.
-- Editar direto com outras ferramentas também é válido: pegue o caminho com `detail path <id>` e edite os arquivos dentro dele.
+- `\n` inside `--text` becomes a line break. For large texts or ones with quotes, use `--stdin` or `--from-file`.
+- `write` **overwrites** the whole file; to avoid losing content, prefer `append`/`log`, or read (`detail show`) before rewriting.
+- `--from-file` in `write` copies the file byte for byte (works for images and attachments).
+- Paths must be relative to the task folder; the command rejects `..` and absolute paths.
+- Editing directly with other tools is also valid: get the path with `detail path <id>` and edit the files inside it.
 
-### Exemplo completo
+### Full example
 ```
 node scripts/kanban.js detail init abc123
-node scripts/kanban.js detail append abc123 --text "## Notas\nO erro só ocorre com tokens expirados."
-node scripts/kanban.js detail write abc123 pesquisa/jwt.md --stdin < jwt.md
-node scripts/kanban.js detail append abc123 --text "- \`pesquisa/jwt.md\`: comparação de bibliotecas JWT (ler antes de escolher)"
-node scripts/kanban.js detail log abc123 "Reproduzi o bug em staging; causa: relógio do servidor atrasado"
+node scripts/kanban.js detail append abc123 --text "## Notes\nThe error only happens with expired tokens."
+node scripts/kanban.js detail write abc123 research/jwt.md --stdin < jwt.md
+node scripts/kanban.js detail append abc123 --text "- \`research/jwt.md\`: comparison of JWT libraries (read before choosing)"
+node scripts/kanban.js detail log abc123 "Reproduced the bug in staging; cause: server clock behind"
 ```
 
-## Erros comuns (evite)
+## Common mistakes (avoid)
 
-- Vírgula sobrando ou faltando, aspas simples, comentários: JSON não aceita. O servidor ignora arquivo quebrado e a UI mostra erro.
-- `status` ou `priority` com valor inventado (`"in progress"`, `"p1"`): a tarefa some do quadro.
-- Esquecer de atualizar `updatedAt`, ou reaproveitar um `id`.
-- `due` em formato `15/12/2026`: use `2026-12-15`.
-- Criar variações do mesmo projeto (`API Clientes`, `api_clientes`, `api-clientes`).
-- Reescrever o arquivo todo com base numa leitura antiga.
+- Extra or missing commas, single quotes, comments: JSON does not accept them. The server ignores a broken file and the UI shows an error.
+- `status` or `priority` with an invented value (`"in progress"`, `"p1"`): the task disappears from the board.
+- Forgetting to update `updatedAt`, or reusing an `id`.
+- `due` in the format `15/12/2026`: use `2026-12-15`.
+- Creating variations of the same project (`Customer API`, `customer_api`, `customer-api`).
+- Rewriting the whole file based on an old read.
 
-## Ao trabalhar num projeto
+## Working on a project
 
-Quando o usuário pedir algo como "pegue a próxima tarefa do projeto X": liste as tarefas com
-`project: "X"` em `todo`, escolha a de maior prioridade (`urgent` > `high` > `medium` > `low`;
-desempate pelo `due` mais próximo), mova para `doing` e atualize `updatedAt` antes de começar.
-Ao terminar, mova para `review` (ou `done`, se o usuário disse que não precisa de revisão).
+When the user asks for something like "take the next task from project X": list the tasks with
+`project: "X"` in `todo`, pick the one with the highest priority (`urgent` > `high` > `medium` > `low`;
+ties broken by the nearest `due`), move it to `doing` and update `updatedAt` before starting.
+When finished, move it to `review` (or `done`, if the user said no review is needed).

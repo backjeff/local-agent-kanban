@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// CLI do kanban: todas as operações sobre tasks.json (e o arquivo morto) sem editar JSON à mão.
-// Ajuda completa: node scripts/kanban.js help
+// Kanban CLI: every operation on tasks.json (and the archive) without editing JSON by hand.
+// Full help: node scripts/kanban.js help
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { readJson, writeAtomic, readArchive, TASKS } = require('../lib/archive');
@@ -10,9 +10,9 @@ const { logActivity, addComment } = require('../lib/activity');
 const fs = require('fs');
 
 const BOOL = new Set(['json', 'yes', 'done', 'overdue', 'open', 'start', 'new-project', 'force', 'stdin', 'stamp', 'detail']);
-const die = (m) => { console.error('Erro: ' + m); process.exit(1); };
+const die = (m) => { console.error('Error: ' + m); process.exit(1); };
 
-// ---------- argumentos ----------
+// ---------- arguments ----------
 function parse(argv) {
   const pos = [], opt = {};
   for (let i = 0; i < argv.length; i++) {
@@ -22,16 +22,16 @@ function parse(argv) {
     const eq = k.indexOf('=');
     if (eq >= 0) { v = k.slice(eq + 1); k = k.slice(0, eq); }
     else if (BOOL.has(k)) v = true;
-    else { v = argv[++i]; if (v === undefined) die(`--${k} precisa de um valor`); }
+    else { v = argv[++i]; if (v === undefined) die(`--${k} needs a value`); }
     (opt[k] ||= []).push(v);
   }
   return { pos, opt };
 }
 const last = (o, k) => o[k]?.[o[k].length - 1];
 const many = (o, k) => o[k] || [];
-const text = (s) => String(s).replace(/\\n/g, '\n'); // "\n" digitado vira quebra de linha
+const text = (s) => String(s).replace(/\\n/g, '\n'); // a typed "\n" becomes a line break
 
-// ---------- utilitários ----------
+// ---------- utilities ----------
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const now = () => new Date().toISOString();
@@ -39,12 +39,13 @@ const now = () => new Date().toISOString();
 function parseDue(v) {
   v = String(v).trim().toLowerCase();
   const d = new Date(); d.setHours(12, 0, 0, 0);
+  // 'hoje', 'amanha' and 'amanhã' are undocumented Portuguese aliases kept for backward compatibility
   if (v === 'today' || v === 'hoje') return ymd(d);
   if (v === 'tomorrow' || v === 'amanha' || v === 'amanhã') { d.setDate(d.getDate() + 1); return ymd(d); }
   const m = v.match(/^\+(\d+)d$/);
   if (m) { d.setDate(d.getDate() + Number(m[1])); return ymd(d); }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(Date.parse(v)))
-    die(`prazo inválido "${v}". Use YYYY-MM-DD, today, tomorrow, +Nd (ex.: +7d) ou none`);
+    die(`invalid due date "${v}". Use YYYY-MM-DD, today, tomorrow, +Nd (e.g. +7d) or none`);
   return v;
 }
 
@@ -53,19 +54,19 @@ const parseTags = (s) => [...new Set(String(s).split(',').map((x) => x.trim().to
 const load = () => readJson(TASKS);
 function save(d) {
   const errs = validateDoc(d);
-  if (errs.length) die('a alteração geraria um tasks.json inválido:\n- ' + errs.join('\n- '));
+  if (errs.length) die('this change would produce an invalid tasks.json:\n- ' + errs.join('\n- '));
   writeAtomic(TASKS, d);
 }
 
 const normId = (id) => (String(id).startsWith('t_') ? String(id) : 't_' + id);
 
 function find(d, id) {
-  if (!id) die('informe o id da tarefa');
+  if (!id) die('provide the task id');
   const key = normId(id);
   const t = d.tasks.find((x) => x.id === key);
   if (t) return t;
-  if (readArchive().tasks.some((x) => x.id === key)) die(`${key} está arquivada; use: restore ${key} [status]`);
-  die(`tarefa ${key} não encontrada (use "list" para ver os ids)`);
+  if (readArchive().tasks.some((x) => x.id === key)) die(`${key} is archived; use: restore ${key} [status]`);
+  die(`task ${key} not found (use "list" to see the ids)`);
 }
 
 function newId(d) {
@@ -77,26 +78,26 @@ function newId(d) {
 }
 
 function checkEnums(d, { status, priority }) {
-  if (status !== undefined && !d.columns.includes(status)) die(`status "${status}" inválido. Opções: ${d.columns.join(', ')}`);
-  if (priority !== undefined && !d.priorities.includes(priority)) die(`prioridade "${priority}" inválida. Opções: ${d.priorities.join(', ')}`);
+  if (status !== undefined && !d.columns.includes(status)) die(`status "${status}" is invalid. Options: ${d.columns.join(', ')}`);
+  if (priority !== undefined && !d.priorities.includes(priority)) die(`priority "${priority}" is invalid. Options: ${d.priorities.join(', ')}`);
 }
 
-// Evita variações do mesmo projeto ("API Clientes" vs "api-clientes").
+// Avoids variations of the same project name ("API Clients" vs "api-clients").
 function checkProject(d, p, opt) {
   const names = [...new Set(d.tasks.map((t) => t.project).filter(Boolean))];
   if (names.includes(p) || opt['new-project']) return p;
   const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
   const similar = names.find((n) => norm(n) === norm(p));
-  if (similar) die(`projeto "${p}" é parecido com o existente "${similar}". Use o nome exato (ou --new-project para criar mesmo assim)`);
-  if (names.length) console.error(`Aviso: projeto novo "${p}". Existentes: ${names.join(', ')}`);
+  if (similar) die(`project "${p}" is similar to the existing "${similar}". Use the exact name (or --new-project to create it anyway)`);
+  if (names.length) console.error(`Warning: new project "${p}". Existing: ${names.join(', ')}`);
   return p;
 }
 
 const ratio = (list) => `${list.filter((c) => c.done).length}/${list.length}`;
-// [passos feitos/total] e {critérios de aceite atendidos/total}
+// [steps done/total] and {acceptance criteria met/total}
 const progress = (t) =>
   (t.checklist?.length ? ` [${ratio(t.checklist)}]` : '') + (t.acceptance?.length ? ` {AC ${ratio(t.acceptance)}}` : '');
-let DETAIL_IDS = new Set(); // ids com pasta de detalhes (preenchido em list)
+let DETAIL_IDS = new Set(); // ids that have a details folder (filled in by list)
 const line = (t) =>
   `${t.id}\t${t.status}\t${t.priority}\t${t.due || '-'}\t${t.project || '-'}\t${t.title}${progress(t)}${DETAIL_IDS.has(t.id) ? ' +D' : ''}`;
 const pendingAcceptance = (t) => (t.acceptance || []).filter((c) => !c.done).length;
@@ -105,23 +106,23 @@ function printTask(t, extra = '') {
   const cl = t.checklist || [];
   const ac = t.acceptance || [];
   console.log(`${t.id}${extra}  ${t.title}`);
-  console.log(`  projeto: ${t.project || '-'} | status: ${t.status} | prioridade: ${t.priority} | prazo: ${t.due || '-'}`);
+  console.log(`  project: ${t.project || '-'} | status: ${t.status} | priority: ${t.priority} | due: ${t.due || '-'}`);
   if (t.tags?.length) console.log(`  tags: ${t.tags.join(', ')}`);
   const loc = det.locate(t.id);
-  if (loc) console.log(`  detalhes: ${loc.dir}  [${det.listFiles(t.id).join(', ')}]  (leia: detail show ${t.id})`);
-  if (t.description) console.log('  descrição:\n' + t.description.split('\n').map((l) => '    ' + l).join('\n'));
-  if (ac.length) console.log(`  critérios de aceite (${ratio(ac)} atendidos):\n` + ac.map((c, i) => `    ${i + 1}. [${c.done ? 'x' : ' '}] ${c.text}`).join('\n'));
+  if (loc) console.log(`  details: ${loc.dir}  [${det.listFiles(t.id).join(', ')}]  (read: detail show ${t.id})`);
+  if (t.description) console.log('  description:\n' + t.description.split('\n').map((l) => '    ' + l).join('\n'));
+  if (ac.length) console.log(`  acceptance criteria (${ratio(ac)} met):\n` + ac.map((c, i) => `    ${i + 1}. [${c.done ? 'x' : ' '}] ${c.text}`).join('\n'));
   if (cl.length) console.log('  checklist:\n' + cl.map((c, i) => `    ${i + 1}. [${c.done ? 'x' : ' '}] ${c.text}`).join('\n'));
   const cm = t.comments || [];
-  if (cm.length) console.log(`  comentários (${cm.length}${cm.length > 5 ? ', últimos 5' : ''}):\n` + cm.slice(-5).map((c) => `    [${c.at.slice(0, 10)}${c.by ? ' ' + c.by : ''}] ${c.text.replace(/\n/g, ' ')}`).join('\n'));
-  console.log(`  criada: ${t.createdAt} | atualizada: ${t.updatedAt}${t.archivedAt ? ` | arquivada: ${t.archivedAt}` : ''}`);
+  if (cm.length) console.log(`  comments (${cm.length}${cm.length > 5 ? ', last 5' : ''}):\n` + cm.slice(-5).map((c) => `    [${c.at.slice(0, 10)}${c.by ? ' ' + c.by : ''}] ${c.text.replace(/\n/g, ' ')}`).join('\n'));
+  console.log(`  created: ${t.createdAt} | updated: ${t.updatedAt}${t.archivedAt ? ` | archived: ${t.archivedAt}` : ''}`);
 }
 
-// ---------- comandos ----------
+// ---------- commands ----------
 function add(pos, opt) {
   const d = load();
   const title = String(last(opt, 'title') ?? pos.join(' ')).trim();
-  if (!title) die('informe o título: add "Título" ou add --title "..."');
+  if (!title) die('provide the title: add "Title" or add --title "..."');
   const status = last(opt, 'status') ?? d.columns[0];
   const priority = last(opt, 'priority') ?? 'medium';
   checkEnums(d, { status, priority });
@@ -147,10 +148,10 @@ function add(pos, opt) {
   };
   d.tasks.push(t);
   save(d);
-  const made = opt.detail ? det.init(t) : null; // --detail cria details/<id>/TASK.md
+  const made = opt.detail ? det.init(t) : null; // --detail creates details/<id>/TASK.md
   if (opt.json) console.log(JSON.stringify(t, null, 2));
-  else console.log(`OK criada ${t.id} [${t.status}/${t.priority}${t.project ? '/' + t.project : ''}] ${t.title}`);
-  if (made) console.log(`Detalhes: ${path.join(made.dir, det.MAIN)}`);
+  else console.log(`OK created ${t.id} [${t.status}/${t.priority}${t.project ? '/' + t.project : ''}] ${t.title}`);
+  if (made) console.log(`Details: ${path.join(made.dir, det.MAIN)}`);
 }
 
 function list(pos, opt) {
@@ -176,18 +177,18 @@ function list(pos, opt) {
   if (f('limit')) rows = rows.slice(0, Number(f('limit')));
   if (opt.json) return console.log(JSON.stringify(rows.map((x) => x.t), null, 2));
   rows.forEach((x) => console.log(line(x.t)));
-  console.log(`(${rows.length} tarefas)  colunas: id | status | prioridade | prazo | projeto | título`);
+  console.log(`(${rows.length} tasks)  columns: id | status | priority | due | project | title`);
 }
 
 function show(pos, opt) {
   const d = load();
-  const key = normId(pos[0] || die('informe o id'));
+  const key = normId(pos[0] || die('provide the id'));
   let t = d.tasks.find((x) => x.id === key);
   let archived = false;
   if (!t) { t = readArchive().tasks.find((x) => x.id === key); archived = !!t; }
-  if (!t) die(`tarefa ${key} não encontrada`);
+  if (!t) die(`task ${key} not found`);
   if (opt.json) return console.log(JSON.stringify(t, null, 2));
-  printTask(t, archived ? ' (ARQUIVADA)' : '');
+  printTask(t, archived ? ' (ARCHIVED)' : '');
 }
 
 function edit(pos, opt) {
@@ -196,19 +197,19 @@ function edit(pos, opt) {
   const ch = [];
   const f = (k) => last(opt, k);
 
-  if (f('title') !== undefined) { const v = String(f('title')).trim(); if (!v) die('título vazio'); t.title = v; ch.push('título'); }
+  if (f('title') !== undefined) { const v = String(f('title')).trim(); if (!v) die('empty title'); t.title = v; ch.push('title'); }
   if (f('project') !== undefined) {
     const v = String(f('project')).trim();
     if (!v || v === 'none') delete t.project; else t.project = checkProject(d, v, opt);
-    ch.push('projeto');
+    ch.push('project');
   }
   if (f('status') !== undefined) { checkEnums(d, { status: f('status') }); t.status = f('status'); ch.push('status'); }
-  if (f('priority') !== undefined) { checkEnums(d, { priority: f('priority') }); t.priority = f('priority'); ch.push('prioridade'); }
+  if (f('priority') !== undefined) { checkEnums(d, { priority: f('priority') }); t.priority = f('priority'); ch.push('priority'); }
   if (f('due') !== undefined) {
     if (['none', ''].includes(String(f('due')).trim().toLowerCase())) delete t.due; else t.due = parseDue(f('due'));
-    ch.push('prazo');
+    ch.push('due date');
   }
-  if (f('desc') !== undefined) { const v = text(f('desc')); if (v) t.description = v; else delete t.description; ch.push('descrição'); }
+  if (f('desc') !== undefined) { const v = text(f('desc')); if (v) t.description = v; else delete t.description; ch.push('description'); }
   if (f('tags') !== undefined) { const v = parseTags(f('tags')); if (v.length) t.tags = v; else delete t.tags; ch.push('tags'); }
   if (f('add-tags') !== undefined) { t.tags = [...new Set([...(t.tags || []), ...many(opt, 'add-tags').flatMap(parseTags)])]; ch.push('+tags'); }
   if (f('rm-tags') !== undefined) {
@@ -217,96 +218,96 @@ function edit(pos, opt) {
     if (!t.tags.length) delete t.tags;
     ch.push('-tags');
   }
-  if (!ch.length) die('nada para alterar. Opções: --title --project --status --priority --due --desc --tags --add-tags --rm-tags');
-  logActivity(t, `editou: ${ch.join(', ')}`);
+  if (!ch.length) die('nothing to change. Options: --title --project --status --priority --due --desc --tags --add-tags --rm-tags');
+  logActivity(t, `edited: ${ch.join(', ')}`);
   t.updatedAt = now();
   save(d);
-  console.log(`OK ${t.id} atualizada: ${ch.join(', ')}`);
+  console.log(`OK ${t.id} updated: ${ch.join(', ')}`);
 }
 
 function move(pos) {
   const [id, status] = pos;
-  if (!status) die('uso: move <id> <status>');
+  if (!status) die('usage: move <id> <status>');
   const d = load();
   checkEnums(d, { status });
   const t = find(d, id);
   const from = t.status;
   t.status = status;
-  logActivity(t, `moveu de ${from} para ${status}`);
+  logActivity(t, `moved from ${from} to ${status}`);
   t.updatedAt = now();
   save(d);
   console.log(`OK ${t.id}: ${from} -> ${status}  (${t.title})`);
   if (status === 'done' && pendingAcceptance(t))
-    console.error(`Aviso: ${pendingAcceptance(t)} critério(s) de aceite ainda pendente(s). Confira: show ${t.id}`);
+    console.error(`Warning: ${pendingAcceptance(t)} acceptance criterion/criteria still pending. Check: show ${t.id}`);
 }
 
-// Acrescenta uma nota datada à descrição (bom para registrar progresso).
+// Adds a dated comment to the task (good for recording progress).
 function note(pos) {
   const [id, ...rest] = pos;
   const msg = text(rest.join(' ')).trim();
-  if (!msg) die('uso: note <id> "texto"');
+  if (!msg) die('usage: note <id> "text"');
   const d = load();
   const t = find(d, id);
-  addComment(t, msg, 'agent'); // aparece em "Comentários" na UI (antes ia para a descrição)
+  addComment(t, msg, 'agent'); // shows up under "Comments" in the UI (it used to go into the description)
   t.updatedAt = now();
   save(d);
-  console.log(`OK nota adicionada em ${t.id}`);
+  console.log(`OK note added to ${t.id}`);
 }
 
-// Lista de itens {text, done}: usada por "check" (checklist de passos) e "accept" (critérios de aceite).
+// List of {text, done} items: used by "check" (step checklist) and "accept" (acceptance criteria).
 function itemList(field, cmd, pos) {
   const [id, action, ...rest] = pos;
-  if (!action) die(`uso: ${cmd} <id> add "texto" | done <n> | undo <n> | rm <n>`);
+  if (!action) die(`usage: ${cmd} <id> add "text" | done <n> | undo <n> | rm <n>`);
   const d = load();
   const t = find(d, id);
   t[field] ||= [];
   const n = () => {
     const i = Number(rest[0]);
-    if (!Number.isInteger(i) || i < 1 || i > t[field].length) die(`item inválido (use 1..${t[field].length})`);
+    if (!Number.isInteger(i) || i < 1 || i > t[field].length) die(`invalid item (use 1..${t[field].length})`);
     return i - 1;
   };
   if (action === 'add') {
     const s = rest.join(' ').trim();
-    if (!s) die('informe o texto do item');
+    if (!s) die('provide the item text');
     t[field].push({ text: s, done: false });
   } else if (action === 'done') t[field][n()].done = true;
   else if (action === 'undo') t[field][n()].done = false;
   else if (action === 'rm') t[field].splice(n(), 1);
-  else die(`ação "${action}" desconhecida (add, done, undo, rm)`);
+  else die(`unknown action "${action}" (add, done, undo, rm)`);
   if (!t[field].length) delete t[field];
-  logActivity(t, `${field === 'acceptance' ? 'critérios' : 'checklist'}: ${action}${rest.length ? ' ' + rest.join(' ').slice(0, 60) : ''}`);
+  logActivity(t, `${field === 'acceptance' ? 'acceptance criteria' : 'checklist'}: ${action}${rest.length ? ' ' + rest.join(' ').slice(0, 60) : ''}`);
   t.updatedAt = now();
   save(d);
   const list = t[field] || [];
   console.log(`OK ${t.id}${progress(t)}\n` + list.map((c, i) => `  ${i + 1}. [${c.done ? 'x' : ' '}] ${c.text}`).join('\n'));
   if (list.length && list.every((c) => c.done)) {
     if (field === 'acceptance' && t.status !== 'review' && t.status !== 'done')
-      console.log(`Todos os critérios de aceite atendidos: mova para revisão (move ${t.id} review) e avise o usuário.`);
+      console.log(`All acceptance criteria met: move it to review (move ${t.id} review) and tell the user.`);
     if (field === 'checklist' && t.status !== 'done')
-      console.log('Dica: checklist concluído. Sugira ao usuário mover a tarefa (não mova sozinho).');
+      console.log('Tip: checklist complete. Suggest that the user move the task (do not move it yourself).');
   }
 }
 const check = (pos) => itemList('checklist', 'check', pos);
 const accept = (pos) => itemList('acceptance', 'accept', pos);
 
-// ---------- pasta de detalhes: details/<id>/TASK.md + outros arquivos ----------
-const DETAIL_USAGE = `uso: detail <subcomando> ...
-  list                                    tarefas que têm pasta de detalhes
-  init <id> [--force]                     cria details/<id>/TASK.md (--force recria só o TASK.md)
-  show <id> [arquivo]                     imprime TASK.md (ou o arquivo indicado)
-  ls <id>                                 lista os arquivos da pasta
-  path <id> [arquivo]                     caminho absoluto (para abrir/editar com outras ferramentas)
-  write <id> [arquivo] --text "..." | --stdin | --from-file <origem>    cria/sobrescreve (padrão: TASK.md)
-  append <id> [arquivo] --text "..." | --stdin | --from-file <origem> [--stamp]   acrescenta ao fim
-  log <id> "texto"                        acrescenta "- [data hora UTC] texto" ao fim do TASK.md
-  rm <id> [arquivo] --yes                 apaga um arquivo (ou a pasta toda, sem arquivo)`;
+// ---------- details folder: details/<id>/TASK.md + other files ----------
+const DETAIL_USAGE = `usage: detail <subcommand> ...
+  list                                    tasks that have a details folder
+  init <id> [--force]                     creates details/<id>/TASK.md (--force recreates only TASK.md)
+  show <id> [file]                        prints TASK.md (or the given file)
+  ls <id>                                 lists the files in the folder
+  path <id> [file]                        absolute path (to open/edit with other tools)
+  write <id> [file] --text "..." | --stdin | --from-file <source>    creates/overwrites (default: TASK.md)
+  append <id> [file] --text "..." | --stdin | --from-file <source> [--stamp]   appends to the end
+  log <id> "text"                         appends "- [date time UTC] text" to the end of TASK.md
+  rm <id> [file] --yes                    deletes a file (or the whole folder, if no file is given)`;
 
 function contentFrom(opt) {
   if (last(opt, 'text') !== undefined) return text(last(opt, 'text'));
   if (opt.stdin) return fs.readFileSync(0, 'utf8');
   const f = last(opt, 'from-file');
   if (f) return fs.readFileSync(path.resolve(f), 'utf8');
-  return die('informe o conteúdo: --text "..." | --stdin | --from-file <arquivo>');
+  return die('provide the content: --text "..." | --stdin | --from-file <file>');
 }
 
 function detail(pos, opt) {
@@ -318,8 +319,8 @@ function detail(pos, opt) {
     const titles = new Map([...d.tasks, ...readArchive().tasks].map((t) => [t.id, t.title]));
     const idx = det.index().ids;
     Object.entries(idx).sort(([a], [b]) => a.localeCompare(b)).forEach(([id, v]) =>
-      console.log(`${id}\t${v.archived ? 'arquivada' : 'ativa'}\t${v.files.length} arquivo(s)\t${titles.get(id) || '(tarefa não existe mais)'}`));
-    return console.log(`(${Object.keys(idx).length} pastas)  ${det.DETAILS}`);
+      console.log(`${id}\t${v.archived ? 'archived' : 'active'}\t${v.files.length} file(s)\t${titles.get(id) || '(task no longer exists)'}`));
+    return console.log(`(${Object.keys(idx).length} folders)  ${det.DETAILS}`);
   }
 
   if (!idArg) die(DETAIL_USAGE);
@@ -329,8 +330,8 @@ function detail(pos, opt) {
   const t = task || archivedTask;
   const archived = !!archivedTask;
   const loc = det.locate(key);
-  if (!t && !loc) die(`tarefa ${key} não encontrada`);
-  const needTask = () => t || die(`${key} não existe mais em tasks.json/archive.json (só show, ls, path e rm funcionam)`);
+  if (!t && !loc) die(`task ${key} not found`);
+  const needTask = () => t || die(`${key} no longer exists in tasks.json/archive.json (only show, ls, path and rm work)`);
   const file = rest[0] || det.MAIN;
   const stampLine = (msg) => `- [${now().slice(0, 16).replace('T', ' ')} UTC] ${msg}`;
   const ensureMain = () => { if (!loc || !fs.existsSync(path.join(loc.dir, det.MAIN))) det.init(needTask(), { archived }); };
@@ -339,72 +340,72 @@ function detail(pos, opt) {
     case 'init': {
       const r = det.init(needTask(), { archived, force: !!opt.force });
       return console.log(r.created
-        ? `OK criado ${path.join(r.dir, det.MAIN)}`
-        : `Já existe: ${path.join(r.dir, det.MAIN)} (use "detail show ${key}"; --force recria o TASK.md)`);
+        ? `OK created ${path.join(r.dir, det.MAIN)}`
+        : `Already exists: ${path.join(r.dir, det.MAIN)} (use "detail show ${key}"; --force recreates TASK.md)`);
     }
     case 'show': {
-      if (!loc) return console.log(`(${key} não tem pasta de detalhes. Crie com: detail init ${key})`);
+      if (!loc) return console.log(`(${key} has no details folder. Create it with: detail init ${key})`);
       process.stdout.write(det.read(key, file).replace(/\n*$/, '\n'));
       if (file === det.MAIN) {
         const others = det.listFiles(key).filter((f) => f !== det.MAIN);
-        if (others.length) console.log(`\n--- outros arquivos em ${loc.dir}: ${others.join(', ')}`);
+        if (others.length) console.log(`\n--- other files in ${loc.dir}: ${others.join(', ')}`);
       }
       return;
     }
     case 'ls': {
-      if (!loc) return console.log(`(${key} não tem pasta de detalhes)`);
+      if (!loc) return console.log(`(${key} has no details folder)`);
       det.listFiles(key).forEach((f) => console.log(`${String(fs.statSync(det.safeFile(loc.dir, f)).size).padStart(8)}  ${f}`));
       return console.log(`(${loc.dir})`);
     }
     case 'path': {
-      if (!loc) die(`${key} não tem pasta de detalhes. Crie com: detail init ${key}`);
+      if (!loc) die(`${key} has no details folder. Create it with: detail init ${key}`);
       return console.log(rest[0] ? det.safeFile(loc.dir, rest[0]) : loc.dir);
     }
     case 'write': {
       needTask();
       const from = last(opt, 'from-file');
       const full = from && last(opt, 'text') === undefined && !opt.stdin
-        ? det.copyIn(t, file, path.resolve(from), archived) // cópia byte a byte (serve para imagens etc.)
+        ? det.copyIn(t, file, path.resolve(from), archived) // byte-for-byte copy (works for images etc.)
         : det.write(t, file, contentFrom(opt), archived);
-      return console.log(`OK gravado ${full}`);
+      return console.log(`OK written ${full}`);
     }
     case 'append': {
       needTask();
       if (file === det.MAIN) ensureMain();
       let c = contentFrom(opt);
       if (opt.stamp) c = stampLine(c.trim());
-      return console.log(`OK acrescentado em ${det.append(t, file, c, archived)}`);
+      return console.log(`OK appended to ${det.append(t, file, c, archived)}`);
     }
     case 'log': {
       needTask();
       const msg = text(rest.join(' ')).trim();
-      if (!msg) die('uso: detail log <id> "texto"');
+      if (!msg) die('usage: detail log <id> "text"');
       ensureMain();
-      return console.log(`OK registrado em ${det.append(t, det.MAIN, stampLine(msg), archived)}`);
+      return console.log(`OK logged in ${det.append(t, det.MAIN, stampLine(msg), archived)}`);
     }
     case 'rm': {
-      if (!loc) die(`${key} não tem pasta de detalhes`);
-      const what = rest[0] ? `o arquivo ${rest[0]}` : `a PASTA INTEIRA ${loc.dir}`;
-      if (!opt.yes) die(`isto apaga ${what}. Confirme com --yes`);
+      if (!loc) die(`${key} has no details folder`);
+      const what = rest[0] ? `the file ${rest[0]}` : `the ENTIRE FOLDER ${loc.dir}`;
+      if (!opt.yes) die(`this deletes ${what}. Confirm with --yes`);
       det.remove(key, rest[0]);
-      return console.log(`OK removido: ${what}`);
+      return console.log(`OK removed: ${what}`);
     }
-    default: die(`subcomando "${sub}" desconhecido.\n${DETAIL_USAGE}`);
+    default: die(`unknown subcommand "${sub}".\n${DETAIL_USAGE}`);
   }
 }
 
 function del(pos, opt) {
   const d = load();
   const t = find(d, pos[0]);
-  if (!opt.yes) die(`isto apaga ${t.id} "${t.title}" de vez. Confirme com --yes (prefira "archive ${t.id}")`);
+  if (!opt.yes) die(`this permanently deletes ${t.id} "${t.title}". Confirm with --yes (prefer "archive ${t.id}")`);
   d.tasks = d.tasks.filter((x) => x !== t);
   save(d);
-  console.log(`OK excluída ${t.id} (${t.title})`);
+  console.log(`OK deleted ${t.id} (${t.title})`);
   const loc = det.locate(t.id);
-  if (loc) console.log(`Aviso: a pasta de detalhes foi mantida: ${loc.dir} (apague com: detail rm ${t.id} --yes)`);
+  if (loc) console.log(`Warning: the details folder was kept: ${loc.dir} (delete it with: detail rm ${t.id} --yes)`);
 }
 
-// Próxima tarefa: maior prioridade, desempate por prazo mais próximo.
+// Next task: highest priority, ties broken by the nearest due date.
 function next(pos, opt) {
   const d = load();
   const from = last(opt, 'from') ?? 'todo';
@@ -412,7 +413,7 @@ function next(pos, opt) {
   const pr = (t) => d.priorities.indexOf(t.priority);
   const c = d.tasks.map((t, i) => ({ t, i })).filter((x) => x.t.status === from && (!project || x.t.project === project))
     .sort((a, b) => pr(a.t) - pr(b.t) || (a.t.due || '9999').localeCompare(b.t.due || '9999') || a.i - b.i);
-  if (!c.length) return console.log(`Nenhuma tarefa em "${from}"${project ? ` do projeto ${project}` : ''}.`);
+  if (!c.length) return console.log(`No tasks in "${from}"${project ? ` for project ${project}` : ''}.`);
   const t = c[0].t;
   if (opt.start) {
     checkEnums(d, { status: 'doing' });
@@ -420,27 +421,27 @@ function next(pos, opt) {
     t.updatedAt = now();
     save(d);
   }
-  printTask(t, opt.start ? ' (movida para doing)' : '');
+  printTask(t, opt.start ? ' (moved to doing)' : '');
 }
 
 function projects() {
   const d = load();
   const m = new Map();
   for (const t of d.tasks) {
-    const k = t.project || '(sem projeto)';
+    const k = t.project || '(no project)';
     const e = m.get(k) || { open: 0, total: 0 };
     e.total++; if (t.status !== 'done') e.open++;
     m.set(k, e);
   }
-  [...m].sort(([a], [b]) => a.localeCompare(b)).forEach(([k, e]) => console.log(`${k}\t${e.open} abertas\t${e.total} total`));
+  [...m].sort(([a], [b]) => a.localeCompare(b)).forEach(([k, e]) => console.log(`${k}\t${e.open} open\t${e.total} total`));
 }
 
 function init() {
   const { DATA_DIR, TASKS } = require('../lib/paths');
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (fs.existsSync(TASKS)) return console.log(`já existe: ${DATA_DIR}`);
+  if (fs.existsSync(TASKS)) return console.log(`already exists: ${DATA_DIR}`);
   writeAtomic(TASKS, { columns: ['backlog', 'todo', 'doing', 'review', 'done'], priorities: ['urgent', 'high', 'medium', 'low'], tasks: [] });
-  console.log(`criado: ${DATA_DIR}`);
+  console.log(`created: ${DATA_DIR}`);
 }
 
 function run(script, args) {
@@ -448,51 +449,51 @@ function run(script, args) {
   process.exit(r.status ?? 1);
 }
 
-const HELP = `kanban.js: gerencia tasks.json sem editar JSON à mão
+const HELP = `kanban.js: manages tasks.json without editing JSON by hand
 
-CRIAR
-  add "Título" [--project P] [--priority urgent|high|medium|low] [--status S] [--due D]
-      [--desc "texto"] [--tags a,b] [--check "passo" ...] [--accept "critério" ...] [--detail] [--json]
-      padrões: status=backlog, priority=medium. D = YYYY-MM-DD | today | tomorrow | +Nd
+CREATE
+  add "Title" [--project P] [--priority urgent|high|medium|low] [--status S] [--due D]
+      [--desc "text"] [--tags a,b] [--check "step" ...] [--accept "criterion" ...] [--detail] [--json]
+      defaults: status=backlog, priority=medium. D = YYYY-MM-DD | today | tomorrow | +Nd
 
-CONSULTAR
+QUERY
   list [--project P] [--status a,b] [--priority a,b] [--tag T] [--search Q]
        [--open] [--overdue] [--due-before D] [--limit N] [--json]
-  show <id> [--json]              (também acha tarefas arquivadas)
-  next [--project P] [--from todo] [--start]   próxima por prioridade/prazo; --start move p/ doing
-  projects                        projetos com contagem
+  show <id> [--json]              (also finds archived tasks)
+  next [--project P] [--from todo] [--start]   next by priority/due date; --start moves it to doing
+  projects                        projects with counts
 
-ALTERAR
+CHANGE
   move <id> <status>
   edit <id> [--title T] [--project P|none] [--status S] [--priority P] [--due D|none]
-            [--desc "texto"] [--tags a,b] [--add-tags a,b] [--rm-tags a,b]
-  note <id> "texto"               acrescenta um comentário datado à tarefa
-  check <id> add "texto" | done <n> | undo <n> | rm <n>     checklist de passos (n = posição, de 1)
-  accept <id> add "texto" | done <n> | undo <n> | rm <n>    critérios de aceite: marque "done" só
-                                                            depois de VERIFICAR cada um
-  delete <id> --yes               apaga de vez (prefira archive)
+            [--desc "text"] [--tags a,b] [--add-tags a,b] [--rm-tags a,b]
+  note <id> "text"                appends a dated comment to the task
+  check <id> add "text" | done <n> | undo <n> | rm <n>     step checklist (n = position, from 1)
+  accept <id> add "text" | done <n> | undo <n> | rm <n>    acceptance criteria: mark "done" only
+                                                            after VERIFYING each one
+  delete <id> --yes               deletes permanently (prefer archive)
 
-DETALHES (pasta details/<id>/ com TASK.md + outros arquivos; "+D" no list = tem detalhes)
-  detail list | init <id> | show <id> [arquivo] | ls <id> | path <id> [arquivo]
-  detail write <id> [arquivo] --text "..." | --stdin | --from-file F
-  detail append <id> [arquivo] --text "..." | --stdin | --from-file F [--stamp]
-  detail log <id> "texto"         acrescenta linha datada ao fim do TASK.md
-  detail rm <id> [arquivo] --yes  (sem arquivo = apaga a pasta inteira)
-  add ... --detail                cria a pasta de detalhes já na criação
-  (arquivar a tarefa move a pasta junto para details/_archived/<id>/)
+DETAILS (details/<id>/ folder with TASK.md + other files; "+D" in list = has details)
+  detail list | init <id> | show <id> [file] | ls <id> | path <id> [file]
+  detail write <id> [file] --text "..." | --stdin | --from-file F
+  detail append <id> [file] --text "..." | --stdin | --from-file F [--stamp]
+  detail log <id> "text"          appends a dated line to the end of TASK.md
+  detail rm <id> [file] --yes     (no file = deletes the whole folder)
+  add ... --detail                creates the details folder at creation time
+  (archiving the task moves the folder along to details/_archived/<id>/)
 
-ARQUIVO (archive.json, fora do contexto por padrão)
+ARCHIVE (archive.json, kept out of context by default)
   archive <id...> | archive --done
-  archived [projeto]              lista o arquivo, uma linha por tarefa
-  restore <id> [status]           volta ao quadro (padrão: backlog)
+  archived [project]              lists the archive, one line per task
+  restore <id> [status]           returns it to the board (default: backlog)
 
-OUTROS
-  validate                        valida tasks.json e archive.json
-  where                           mostra a pasta de dados ativa (KANBAN_DATA > .kanban/ > ~/.kanban)
-  init                            cria a pasta de dados com um tasks.json vazio
+OTHER
+  validate                        validates tasks.json and archive.json
+  where                           shows the active data folder (KANBAN_DATA > .kanban/ > ~/.kanban)
+  init                            creates the data folder with an empty tasks.json
   help
 
-Ids aceitam sem o prefixo "t_". Use \\n no texto para quebra de linha.`;
+Ids may omit the "t_" prefix. Use \\n in text for a line break.`;
 
 // ---------- main ----------
 const [cmd, ...rest] = process.argv.slice(2);
@@ -518,7 +519,7 @@ try {
     case 'restore': run('archive.js', ['--restore', normId(pos[0] || ''), ...(pos[1] ? [pos[1]] : [])]); break;
     case 'validate': run('validate.js', []); break;
     case undefined: case 'help': case '--help': case '-h': console.log(HELP); break;
-    default: die(`comando "${cmd}" desconhecido. Rode: help`);
+    default: die(`unknown command "${cmd}". Run: help`);
   }
 } catch (e) {
   die(e.message);

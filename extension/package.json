@@ -1,7 +1,7 @@
 {
   "name": "kanban-local",
-  "displayName": "Kanban local",
-  "description": "Kanban em JSON dentro do VS Code, compartilhado com agentes (Claude Code) pelo mesmo tasks.json.",
+  "displayName": "Local Kanban",
+  "description": "Local JSON kanban inside VS Code, shared with agents (Claude Code) through the same tasks.json.",
   "version": "0.1.2",
   "publisher": "jefferson",
   "license": "MIT",
@@ -41,29 +41,29 @@
     "commands": [
       {
         "command": "kanban.open",
-        "title": "Abrir quadro",
+        "title": "Open board",
         "category": "Kanban",
         "icon": "$(project)"
       },
       {
         "command": "kanban.openSidebar",
-        "title": "Abrir no painel lateral",
+        "title": "Open in side panel",
         "category": "Kanban",
         "icon": "$(layout-sidebar-right)"
       },
       {
         "command": "kanban.init",
-        "title": "Criar quadro na pasta de dados",
+        "title": "Create board in data folder",
         "category": "Kanban"
       },
       {
         "command": "kanban.revealData",
-        "title": "Mostrar pasta de dados",
+        "title": "Reveal data folder",
         "category": "Kanban"
       },
       {
         "command": "kanban.connectClaude",
-        "title": "Conectar ao Claude Code (instalar plugin)",
+        "title": "Connect to Claude Code (install plugin)",
         "category": "Kanban"
       }
     ],
@@ -79,16 +79,16 @@
           ],
           "default": "auto",
           "enumDescriptions": [
-            "Usa .kanban/ do workspace se existir; senão ~/.kanban.",
-            "Sempre ~/.kanban (um quadro para todos os projetos).",
-            "Sempre <workspace>/.kanban (um quadro por projeto, versionável no git)."
+            "Uses the workspace .kanban/ if it exists; otherwise ~/.kanban.",
+            "Always ~/.kanban (one board for all projects).",
+            "Always <workspace>/.kanban (one board per project, can be versioned in git)."
           ],
-          "description": "Onde ficam tasks.json, archive.json e details/."
+          "description": "Where tasks.json, archive.json and details/ live."
         },
         "kanban.dataDir": {
           "type": "string",
           "default": "",
-          "description": "Caminho absoluto da pasta de dados. Se preenchido, ignora kanban.scope."
+          "description": "Absolute path of the data folder. If set, kanban.scope is ignored."
         },
         "kanban.statusBarOpens": {
           "type": "string",
@@ -97,7 +97,7 @@
             "editor"
           ],
           "default": "sidebar",
-          "description": "O que o clique em \"Kanban\" na barra de status abre: o painel lateral ou uma aba do editor."
+          "description": "What clicking \"Kanban\" in the status bar opens: the side panel or an editor tab."
         }
       }
     },
@@ -115,7 +115,7 @@
         {
           "type": "webview",
           "id": "kanban.board",
-          "name": "Quadro",
+          "name": "Board",
           "icon": "media/icon.svg"
         }
       ]

@@ -1,6 +1,6 @@
 {
   "name": "kanban",
   "version": "0.1.2",
-  "description": "Kanban local em JSON: skill + comando /kanban para gerenciar tarefas de vários projetos.",
+  "description": "Local JSON kanban: skill + /kanban command to manage tasks across multiple projects.",
   "author": { "name": "jefferson" }
 }
