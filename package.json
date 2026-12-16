@@ -1,0 +1,21 @@
+{
+  "name": "kanban-local",
+  "version": "1.0.0",
+  "description": "Kanban local que guarda tudo em tasks.json",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "kanban": "node scripts/kanban.js",
+    "archive": "node scripts/archive.js",
+    "validate": "node scripts/validate.js",
+    "build": "tailwindcss -i src/input.css -o public/tailwind.css --minify",
+    "dev": "tailwindcss -i src/input.css -o public/tailwind.css --watch"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
