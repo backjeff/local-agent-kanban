@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4
+- Metadata cleanup (description and keywords).
+
 ## 0.1.0
 - Kanban board in an editor tab and in the side panel (compact layout).
 - Data in `tasks.json` (global `~/.kanban`, per-workspace `.kanban/`, or a configurable folder).
