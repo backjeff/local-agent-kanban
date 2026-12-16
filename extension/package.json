@@ -2,7 +2,7 @@
   "name": "kanban-local",
   "displayName": "Local Kanban",
   "description": "Local JSON kanban board inside VS Code. Tasks live in a plain tasks.json file.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "publisher": "creativeneuron79",
   "license": "MIT",
   "repository": {

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.5
+- "Connect to Claude Code" now registers a stable copy of the plugin in `~/.claude/kanban-marketplace`, so it keeps working after the extension is updated.
+
 ## 0.1.4
 - Metadata cleanup (description and keywords).
 

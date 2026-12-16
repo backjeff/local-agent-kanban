@@ -138,10 +138,21 @@ function connectClaude() {
     vscode.window.showErrorMessage('The Claude Code plugin is not bundled with this extension.');
     return;
   }
+  // The extension folder is versioned (publisher.name-version) and disappears on update, so register a
+  // stable copy of the marketplace instead of pointing Claude Code at it.
+  const stable = path.join(os.homedir(), '.claude', 'kanban-marketplace');
+  try {
+    fs.rmSync(stable, { recursive: true, force: true });
+    fs.cpSync(root, stable, { recursive: true });
+  } catch (e) {
+    vscode.window.showErrorMessage(`Could not prepare the Claude Code plugin in ${stable}: ${e.message}`);
+    return;
+  }
   const term = vscode.window.createTerminal('Kanban: Claude Code');
   term.show();
-  // two lines instead of "&&": Windows PowerShell 5.1 does not have that operator
-  term.sendText(`claude plugin marketplace add "${root}"`);
+  // separate lines instead of "&&": Windows PowerShell 5.1 does not have that operator
+  term.sendText(`claude plugin marketplace add "${stable}"`);
+  term.sendText('claude plugin marketplace update kanban-local');
   term.sendText('claude plugin install kanban@kanban-local');
 }
 
