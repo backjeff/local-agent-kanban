@@ -6,6 +6,7 @@ const { spawnSync } = require('child_process');
 const { readJson, writeAtomic, readArchive, TASKS } = require('../lib/archive');
 const { validateDoc } = require('../lib/validate');
 const det = require('../lib/details');
+const { logActivity, addComment } = require('../lib/activity');
 const fs = require('fs');
 
 const BOOL = new Set(['json', 'yes', 'done', 'overdue', 'open', 'start', 'new-project', 'force', 'stdin', 'stamp', 'detail']);
@@ -111,6 +112,8 @@ function printTask(t, extra = '') {
   if (t.description) console.log('  descrição:\n' + t.description.split('\n').map((l) => '    ' + l).join('\n'));
   if (ac.length) console.log(`  critérios de aceite (${ratio(ac)} atendidos):\n` + ac.map((c, i) => `    ${i + 1}. [${c.done ? 'x' : ' '}] ${c.text}`).join('\n'));
   if (cl.length) console.log('  checklist:\n' + cl.map((c, i) => `    ${i + 1}. [${c.done ? 'x' : ' '}] ${c.text}`).join('\n'));
+  const cm = t.comments || [];
+  if (cm.length) console.log(`  comentários (${cm.length}${cm.length > 5 ? ', últimos 5' : ''}):\n` + cm.slice(-5).map((c) => `    [${c.at.slice(0, 10)}${c.by ? ' ' + c.by : ''}] ${c.text.replace(/\n/g, ' ')}`).join('\n'));
   console.log(`  criada: ${t.createdAt} | atualizada: ${t.updatedAt}${t.archivedAt ? ` | arquivada: ${t.archivedAt}` : ''}`);
 }
 
@@ -215,6 +218,7 @@ function edit(pos, opt) {
     ch.push('-tags');
   }
   if (!ch.length) die('nada para alterar. Opções: --title --project --status --priority --due --desc --tags --add-tags --rm-tags');
+  logActivity(t, `editou: ${ch.join(', ')}`);
   t.updatedAt = now();
   save(d);
   console.log(`OK ${t.id} atualizada: ${ch.join(', ')}`);
@@ -228,6 +232,7 @@ function move(pos) {
   const t = find(d, id);
   const from = t.status;
   t.status = status;
+  logActivity(t, `moveu de ${from} para ${status}`);
   t.updatedAt = now();
   save(d);
   console.log(`OK ${t.id}: ${from} -> ${status}  (${t.title})`);
@@ -242,8 +247,7 @@ function note(pos) {
   if (!msg) die('uso: note <id> "texto"');
   const d = load();
   const t = find(d, id);
-  const entry = `[${now().slice(0, 10)}] ${msg}`;
-  t.description = t.description ? `${t.description}\n\n${entry}` : entry;
+  addComment(t, msg, 'agent'); // aparece em "Comentários" na UI (antes ia para a descrição)
   t.updatedAt = now();
   save(d);
   console.log(`OK nota adicionada em ${t.id}`);
@@ -270,6 +274,7 @@ function itemList(field, cmd, pos) {
   else if (action === 'rm') t[field].splice(n(), 1);
   else die(`ação "${action}" desconhecida (add, done, undo, rm)`);
   if (!t[field].length) delete t[field];
+  logActivity(t, `${field === 'acceptance' ? 'critérios' : 'checklist'}: ${action}${rest.length ? ' ' + rest.join(' ').slice(0, 60) : ''}`);
   t.updatedAt = now();
   save(d);
   const list = t[field] || [];
@@ -461,7 +466,7 @@ ALTERAR
   move <id> <status>
   edit <id> [--title T] [--project P|none] [--status S] [--priority P] [--due D|none]
             [--desc "texto"] [--tags a,b] [--add-tags a,b] [--rm-tags a,b]
-  note <id> "texto"               acrescenta nota datada à descrição
+  note <id> "texto"               acrescenta um comentário datado à tarefa
   check <id> add "texto" | done <n> | undo <n> | rm <n>     checklist de passos (n = posição, de 1)
   accept <id> add "texto" | done <n> | undo <n> | rm <n>    critérios de aceite: marque "done" só
                                                             depois de VERIFICAR cada um

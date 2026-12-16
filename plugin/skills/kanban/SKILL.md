@@ -24,7 +24,7 @@ node "${CLAUDE_PLUGIN_ROOT}/core/scripts/kanban.js" <comando> [opções]
 | Projetos | `projects` |
 | Mover | `move <id> <status>` |
 | Editar | `edit <id> [--title T] [--project P\|none] [--status S] [--priority P] [--due D\|none] [--desc "t"] [--tags a,b] [--add-tags a,b] [--rm-tags a,b]` |
-| Registrar progresso | `note <id> "texto"` (acrescenta nota datada à descrição) |
+| Registrar progresso | `note <id> "texto"` (acrescenta um comentário datado, visível em "Comentários" na UI) |
 | Critérios de aceite | `add ... --accept "critério verificável"` (repetível) / `accept <id> add "texto"` / `done <n>` / `undo <n>` / `rm <n>` |
 | Checklist (passos) | `check <id> add "texto"` / `done <n>` / `undo <n>` / `rm <n>` (n a partir de 1) |
 | Detalhes da tarefa (`details/<id>/TASK.md`) | `detail init <id>` / `show <id> [arquivo]` / `ls <id>` / `path <id> [arquivo]` / `write <id> [arquivo] --text\|--stdin\|--from-file` / `append <id> [arquivo] --text\|--stdin\|--from-file [--stamp]` / `log <id> "texto"` / `rm <id> [arquivo] --yes` / `list`; `add ... --detail` |

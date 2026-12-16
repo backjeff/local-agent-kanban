@@ -8,7 +8,7 @@
       "name": "kanban",
       "source": "./plugin",
       "description": "Kanban local em JSON: o agente cria, move e consulta tarefas pelo CLI.",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ],
   "metadata": {

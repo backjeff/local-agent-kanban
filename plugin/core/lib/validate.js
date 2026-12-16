@@ -26,6 +26,12 @@ function validateDoc(d) {
       if (t[f] !== undefined &&
         !(Array.isArray(t[f]) && t[f].every((c) => c && typeof c.text === 'string' && typeof c.done === 'boolean')))
         err(`${w}: ${f} deve ser array de {text:string, done:boolean}`);
+    if (t.comments !== undefined &&
+      !(Array.isArray(t.comments) && t.comments.every((c) => c && typeof c.text === 'string' && typeof c.at === 'string')))
+      err(`${w}: comments deve ser array de {id, text:string, at:string, by}`);
+    if (t.activity !== undefined &&
+      !(Array.isArray(t.activity) && t.activity.every((a) => a && typeof a.text === 'string' && typeof a.at === 'string')))
+      err(`${w}: activity deve ser array de {at:string, by, text:string}`);
     for (const f of ['createdAt', 'updatedAt'])
       if (!iso.test(t[f] || '')) err(`${w}: "${f}" deve ser ISO 8601 UTC (ex.: 2026-12-15T12:00:00.000Z)`);
   });

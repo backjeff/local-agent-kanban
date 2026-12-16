@@ -56,6 +56,8 @@ Nunca edite `public/`, `server.js` ou `src/` para gerenciar tarefas. Eles são o
 | `tags`        | não | array de strings curtas em minúsculas: `["bug", "docs"]`. |
 | `acceptance`  | não | critérios de aceite: array de `{ "text": "...", "done": false }`. Condições verificáveis que definem "pronto" (ver seção abaixo). |
 | `checklist`   | não | array de `{ "text": "...", "done": false }`. |
+| `comments`    | não | comentários: array de `{ "id", "text", "at", "by" }` (`by`: `user`/`agent`). **Não edite à mão**: use `note <id> "texto"`; a UI mostra em "Comentários e atividade". |
+| `activity`    | não | rastro automático de mudanças (`{ "at", "by", "text" }`, máx. 50). Gravado pelo CLI/UI em `move`, `edit`, `accept`, `check`; não escreva à mão. |
 | `due`         | não | `YYYY-MM-DD`. **Omita o campo** se não houver prazo (não use `null` nem `""`). |
 | `createdAt`   | sim | ISO 8601 UTC, ex.: `2026-12-15T12:00:00.000Z`. Definido na criação, nunca muda. |
 | `updatedAt`   | sim | ISO 8601 UTC. **Atualize sempre que alterar a tarefa.** |

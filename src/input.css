@@ -20,6 +20,7 @@
       focus:border-blue-500 focus:outline-2 focus:outline-blue-500/30
       dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200;
   }
+  .field-flush { margin-top: 0; }
   .lbl { @apply block text-xs font-medium text-slate-500 dark:text-slate-400; }
 }
 
